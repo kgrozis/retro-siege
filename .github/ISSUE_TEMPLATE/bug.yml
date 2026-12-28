@@ -1,0 +1,26 @@
+name: Bug report
+description: Record an observable game or deployment defect
+title: "[Bug] "
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Device, browser, orientation, and game version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected versus observed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and screenshots

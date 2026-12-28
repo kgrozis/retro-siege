@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d24">
+  <meta name="description" content="Build your fortress, repel the invasion, and hold the coast in Retro Siege. A touch-first arcade defense game.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Retro Siege</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="game-shell" aria-label="Retro Siege">
+    <header class="command-bar">
+      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.1</span></div>
+      <div class="phase-panel" role="status">
+        <strong id="phase">BUILD</strong><span class="timer" id="timer">0:30</span>
+      </div>
+      <dl class="stats" aria-label="Battle statistics">
+        <div class="stat"><dt>WAVE</dt><dd id="wave">1</dd></div>
+        <div class="stat stat-gold"><dt>GOLD</dt><dd id="wallet">0</dd></div>
+        <div class="stat"><dt>FORT</dt><dd id="fort">100%</dd></div>
+        <div class="stat"><dt>SCORE</dt><dd id="score">0</dd></div>
+        <div class="stat best"><dt>BEST</dt><dd id="highscore">0</dd></div>
+      </dl>
+      <button class="icon-button" id="pause" type="button" aria-label="Pause game" title="Pause"><span aria-hidden="true">Ⅱ</span></button>
+    </header>
+    <section class="battle-area" aria-label="Battlefield">
+      <div class="battlefield-frame">
+        <div class="canvas-viewport">
+          <canvas id="battlefield" width="960" height="540" aria-label="Coastal battlefield. Use the defense controls below to build or fire." tabindex="0">
+            Your browser does not support the game canvas.
+          </canvas>
+        </div>
+      </div>
+      <p id="orientation" class="orientation">Rotate your device to landscape for the best battlefield view.</p>
+    </section>
+    <footer class="control-deck">
+      <div class="instruction"><p id="hint" role="status" aria-live="polite">Build your coastal defenses before the attack begins.</p></div>
+      <div class="touch-controls" aria-label="Game controls">
+        <div class="tools" role="group" aria-label="Construction tools">
+          <button type="button" id="wall" class="tool selected" aria-pressed="true"><span class="tool-icon wall-icon" aria-hidden="true"></span><span>Wall</span></button>
+          <button type="button" id="cannon" class="tool" aria-pressed="false"><span class="tool-icon cannon-icon" aria-hidden="true"></span><span>Cannon</span></button>
+          <button type="button" id="repair" class="tool" aria-pressed="false"><span class="tool-icon repair-icon" aria-hidden="true">✚</span><span>Repair</span></button>
+          <button type="button" id="rotate" class="tool" aria-label="Rotate current wall piece"><span class="tool-icon rotate-icon" aria-hidden="true">↻</span><span>Rotate</span></button>
+        </div>
+        <div class="actions" role="group" aria-label="Battle actions">
+          <button type="button" id="restart" class="secondary">Restart</button>
+          <button type="button" id="ready" class="primary">To battle <span aria-hidden="true">▶</span></button>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <noscript><p class="no-js">Enable JavaScript to play Retro Siege.</p></noscript>
+  <script type="module" src="./src/platform.js"></script>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

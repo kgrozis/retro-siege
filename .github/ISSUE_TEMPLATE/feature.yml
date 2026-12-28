@@ -1,0 +1,28 @@
+name: Feature
+description: Describe an improvement or new feature
+title: "[Feature] "
+body:
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Suggested owner
+      options: [Chief of Staff, Gameplay, Construction, Enemy AI, Art & Graphics, Audio & Cinematics, Campaign & Progression, Platform & DevOps, Independent QA]
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and player value
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Verifiable outcomes, including touch/iOS and regression requirements
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and target milestone

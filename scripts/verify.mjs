@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+const root = resolve(import.meta.dirname, '..');
+const at = path => resolve(root,path);
+const html = await readFile(at('index.html'),'utf8');
+for (const id of ['battlefield','wall','cannon','repair','rotate','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
+  assert.ok(new RegExp(`id=["']${id}["']`).test(html), `Missing #${id}`);
+}
+const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
+assert.ok(references.every(ref => ref.startsWith('./')), 'HTML asset URLs must be relative for project Pages hosting.');
+const styles = await readFile(at('styles.css'),'utf8');
+assert.ok(html.includes('viewport-fit=cover'), 'Missing iOS safe-area viewport behavior.');
+assert.ok(styles.includes('safe-area-inset-left') && styles.includes('100dvh') && styles.includes('touch-action:none'), 'Missing mobile layout or canvas touch protections.');
+const manifest = JSON.parse(await readFile(at('manifest.webmanifest'),'utf8'));
+assert.equal(manifest.start_url,'./','Start URL must stay project-relative on GitHub Pages.');
+assert.equal(manifest.scope,'./','Scope must stay project-relative on GitHub Pages.');
+assert.equal(manifest.display,'standalone');
+references.push(...manifest.icons.map(icon=>icon.src));
+for (const icon of manifest.icons) {
+  const png = await readFile(at(icon.src));
+  assert.equal(png.subarray(1,4).toString(),'PNG');
+  assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,icon.sizes,`Wrong icon dimensions: ${icon.src}`);
+}
+const sw = await readFile(at('sw.js'),'utf8');
+references.push(...[...sw.matchAll(/['"](\.\/[^'"]*?\.(?:html|css|js|png|svg|webmanifest))['"]/g)].map(m=>m[1]));
+for (const reference of new Set(references)) assert.ok((await stat(at(reference))).isFile(), `Broken path: ${reference}`);
+async function checkJs(dir) {
+  for (const item of await readdir(dir,{withFileTypes:true})) {
+    const path = resolve(dir,item.name);
+    if (item.isDirectory()) await checkJs(path);
+    else if (/\.(m?js)$/.test(item.name)) {
+      const result = spawnSync(process.execPath,['--check',path],{encoding:'utf8'});
+      assert.equal(result.status,0,result.stderr);
+    }
+  }
+}
+await checkJs(at('src'));
+await checkJs(at('scripts'));
+assert.equal(spawnSync(process.execPath,['--check',at('sw.js')]).status,0);
+console.log('✓ HUD contracts, local asset paths, relative PWA scope, and JS syntax verified');
