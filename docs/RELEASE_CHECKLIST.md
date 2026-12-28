@@ -26,8 +26,8 @@ The chief of staff updates this checklist with links/evidence. Independent QA mu
 - [x] npm test: platform checks, simulated touch smoke test, six model tests pass.
 - [ ] Browser console clean of unexpected errors in gameplay.
 - [x] [GitHub CI workflow successful](https://github.com/kgrozis/retro-siege/actions/runs/52399508225) for initial game commit (Pages deployment is separate).
-- [ ] Pages source correctly configured and deployment succeeded.
-- [ ] Pages URL loaded through HTTPS at repository subpath; assets resolve and game is playable.
+- [x] Pages source configured and [deployment succeeded](https://github.com/kgrozis/retro-siege/actions/runs/52399697173).
+- [x] [Live HTTPS game](https://kgrozis.github.io/retro-siege/) loaded with working visual battlefield, controls, wall placement, combat, ship selection and restart.
 - [ ] PWA install or offline support claims made only after tests; no stale build after update.
 - [ ] Version display/changelog consistent and no sensitive files or secrets included.
 
@@ -36,9 +36,9 @@ The chief of staff updates this checklist with links/evidence. Independent QA mu
 | Test environment | Result | Evidence |
 |---|---|---|
 | Local automated | PASS | npm test (static verification, simulated touch smoke test and 6 model tests); npm run build PASS |
-| Browser / emulated mobile | Blocked | No browser executable available. No visual/layout or real service-worker test. |
+| Live desktop browser | PASS (smoke) | Verified initial layout, start, wall placement and gold, combat, ship targeting and restart. Mobile rendering, offline and service-worker behavior remain unverified. |
 | Physical iPhone | Pending | — |
 | Physical iPad | Pending | — |
-| Live Pages deployment | Blocked | [Configure Pages failed](https://github.com/kgrozis/retro-siege/actions/runs/52399508149) because Pages is not enabled. |
+| Live Pages deployment | PASS | [Successful GitHub Actions run](https://github.com/kgrozis/retro-siege/actions/runs/52399697173) and [live game](https://kgrozis.github.io/retro-siege/) |
 
-**Release decision:** Local prototype passes automated checks. Full v0.1 acceptance remains pending live Pages and actual iOS Safari verification. QA reports blockers with reproduction steps, severity and owner. The chief of staff distinguishes prototype delivery from a fully accepted v0.1 release.
+**Release decision:** Hosted prototype passes automated checks and browser smoke test. Full v0.1 acceptance remains pending actual iOS Safari and PWA verification. QA reports blockers with reproduction steps, severity and owner. The chief of staff distinguishes prototype delivery from a fully accepted v0.1 release.

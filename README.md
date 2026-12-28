@@ -38,7 +38,7 @@ npm run build
 
 ### Connect the GitHub repository
 
-The public GitHub repository [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) contains the initial playable prototype. CI passed on the initial game commit; Pages must be enabled and the live URL verified. Public visibility exposes the source code. Private repositories require an eligible GitHub plan/organization to publish GitHub Pages.
+The public GitHub repository [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) contains the initial playable prototype. [Play the live game](https://kgrozis.github.io/retro-siege/). CI and GitHub Pages deployment passed, and a live desktop browser smoke test verified the core controls. Public visibility exposes the source code. Private repositories require an eligible GitHub plan/organization to publish GitHub Pages.
 
 If GitHub CLI is not installed:
 
@@ -96,4 +96,4 @@ After a successful HTTPS deployment, open the verified Pages URL in Safari, rota
 - [Agent instructions](AGENTS.md): engineering workflow and team responsibilities
 - [Changelog](CHANGELOG.md): release history
 
-**Status:** v0.1 initial prototype is integrated; physical iOS and live deployment verification remain required. See the development status document for verified results. A configured deployment pipeline does not mean the game is live; the chief of staff records the actual deployment URL only after verification.
+**Status:** v0.1 initial prototype is integrated; live deployment verified; physical iOS verification remains required. See the development status document for verified results. A configured deployment pipeline does not mean the game is live; the chief of staff records the actual deployment URL only after verification.

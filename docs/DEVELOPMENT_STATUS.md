@@ -1,9 +1,9 @@
 # Chief of Staff — Development Status
 
 **Milestone:** v0.1.0 Arcade Foundations  
-**Status:** Initial playable prototype integrated; release candidate awaiting device and deployment verification  
+**Status:** Playable v0.1 prototype deployed; physical iOS acceptance pending  
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access)  
-**Deployment:** Source pushed to main; CI passed; Pages configure step failed because Pages is not yet enabled. Live URL not verified.  
+**Deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697173)  
 **Product owner:** Product Owner  
 
 ## Session dashboard
@@ -17,8 +17,8 @@
 | Art & graphics | Original map and visual feedback | Prototype integrated | Canvas terrain, original fortress/ship silhouettes and effects; visual device QA pending |
 | Audio & cinematics | Original audio and presentation | Planned | No music/audio added in first prototype |
 | Campaign & progression | Wave escalation/balancing | Prototype integrated | Rising wave difficulty and scoring; balance pass pending |
-| Platform & DevOps | Browser shell, build/CI, PWA and deployment | Integrated | Local static asset/syntax/HTTP checks and build pass; GitHub CI passed; Pages settings pending |
-| Independent QA | Acceptance and integration verification | Partial pass | Simulated touch/DOM/canvas behavior passed; browser executable unavailable; physical device and hosted QA required |
+| Platform & DevOps | Browser shell, build/CI, PWA and deployment | Integrated | Local checks, GitHub CI and Pages deployment passed |
+| Independent QA | Acceptance and integration verification | Partial pass | Simulation passed; live browser verified start, wall placement, battle, ship targeting and restart. Physical devices remain pending. |
 
 ### Actual agent sessions — bootstrap
 
@@ -31,15 +31,15 @@ A configured role is not a continuously running agent. This table represents fun
 
 ## Blockers and risks
 
-- Initial game source published in [6dc7d1f](https://github.com/kgrozis/retro-siege/commit/6dc7d1fcbdea8d58216404efbb6245d417a9d7fe). [CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52399508225); [Pages run](https://github.com/kgrozis/retro-siege/actions/runs/52399508149) failed at configure-pages (Pages site not found). Enable GitHub Actions as Pages source in repository settings and rerun.
-- Production deployment cannot be claimed until a Pages URL has been verified.
-- Physical iPhone/iPad Safari testing requires eligible devices. The workspace lacked a functioning browser executable, so the automated test simulates the DOM and Canvas rather than rendering in a real browser.
+- Pages was enabled by the product owner. [CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697164), [deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697173), and the hosted game loaded and responded to gameplay controls in a desktop browser. Issue #6 closed.
+- Production deployment verified at https://kgrozis.github.io/retro-siege/.
+- Physical iPhone/iPad Safari testing requires eligible devices. Automated simulated tests are distinct from the live desktop browser smoke test and physical iOS testing.
 - Initial prototype uses dependency-free JavaScript and Canvas because external package registry access was unavailable; migration to Phaser/TypeScript/Vite is deferred until warranted. Source publication and CI are verified.
 
 ## Next actions
 
-1. Enable repository Pages and verify the live deployment.
-2. Complete physical iPhone/iPad acceptance and PWA lifecycle checks (#1, #2, #4).
+1. Test actual iPhone/iPad Safari and record usability feedback.
+2. Verify PWA lifecycle and offline behavior (#4).
 3. Tune difficulty and beginner controls (#3, #8), then expand land invasion (#5, #7).
 
 ## Session reporting template

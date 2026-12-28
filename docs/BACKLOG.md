@@ -49,6 +49,6 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | [#3 — First-session tutorial and touch feedback](https://github.com/kgrozis/retro-siege/issues/3) | P1 |
 | [#4 — PWA lifecycle and offline verification](https://github.com/kgrozis/retro-siege/issues/4) | P1 |
 | [#5 — Defensive towers and enemy variety](https://github.com/kgrozis/retro-siege/issues/5) | v0.2 |
-| [#6 — GitHub Pages production deployment](https://github.com/kgrozis/retro-siege/issues/6) | P0 |
+| [#6 — GitHub Pages production deployment (completed)](https://github.com/kgrozis/retro-siege/issues/6) | P0 |
 | [#7 — Landing craft and infantry invasion](https://github.com/kgrozis/retro-siege/issues/7) | v0.2 — first rudimentary implementation is present; expand and validate |
 | [#8 — Wave difficulty and resource balance](https://github.com/kgrozis/retro-siege/issues/8) | P1 |
