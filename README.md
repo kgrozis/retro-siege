@@ -38,7 +38,7 @@ npm run build
 
 ### Connect the GitHub repository
 
-The public GitHub repository [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) exists, but the first game code push and live Pages URL are not yet verified. Public visibility exposes the source code. Private repositories require an eligible GitHub plan/organization to publish GitHub Pages.
+The public GitHub repository [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) contains the initial playable prototype. CI passed on the initial game commit; Pages must be enabled and the live URL verified. Public visibility exposes the source code. Private repositories require an eligible GitHub plan/organization to publish GitHub Pages.
 
 If GitHub CLI is not installed:
 
@@ -59,7 +59,7 @@ gh repo create retro-siege --private --source=. --remote=origin --push
 gh repo create retro-siege --public --source=. --remote=origin --push
 ```
 
-If the remote repository already exists, clone it and copy the local project files into it, or connect the current project. The current remote contains an initial README commit: fetch and reconcile histories before pushing rather than overwriting it. Replace YOUR_GITHUB_USER with your account name if needed:
+To work on the existing remote, prefer cloning the repository. If you already have independent local work, connect and reconcile the histories rather than overwriting the remote. Replace YOUR_GITHUB_USER with your account name if needed:
 
 ```sh
 git remote add origin https://github.com/YOUR_GITHUB_USER/retro-siege.git

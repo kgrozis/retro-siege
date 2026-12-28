@@ -3,7 +3,7 @@
 **Milestone:** v0.1.0 Arcade Foundations  
 **Status:** Initial playable prototype integrated; release candidate awaiting device and deployment verification  
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access)  
-**Deployment:** Initial game code prepared for push; live URL not yet verified  
+**Deployment:** Source pushed to main; CI passed; Pages configure step failed because Pages is not yet enabled. Live URL not verified.  
 **Product owner:** Product Owner  
 
 ## Session dashboard
@@ -17,7 +17,7 @@
 | Art & graphics | Original map and visual feedback | Prototype integrated | Canvas terrain, original fortress/ship silhouettes and effects; visual device QA pending |
 | Audio & cinematics | Original audio and presentation | Planned | No music/audio added in first prototype |
 | Campaign & progression | Wave escalation/balancing | Prototype integrated | Rising wave difficulty and scoring; balance pass pending |
-| Platform & DevOps | Browser shell, build/CI, PWA and deployment | Integrated | Local static asset/syntax/HTTP checks and build pass; deployed URL not verified |
+| Platform & DevOps | Browser shell, build/CI, PWA and deployment | Integrated | Local static asset/syntax/HTTP checks and build pass; GitHub CI passed; Pages settings pending |
 | Independent QA | Acceptance and integration verification | Partial pass | Simulated touch/DOM/canvas behavior passed; browser executable unavailable; physical device and hosted QA required |
 
 ### Actual agent sessions — bootstrap
@@ -31,14 +31,14 @@ A configured role is not a continuously running agent. This table represents fun
 
 ## Blockers and risks
 
-- Repository exists and push/admin access is verified. Complete the initial game-code push and select GitHub Actions as Pages source; verify deployment afterward.
+- Initial game source published in [6dc7d1f](https://github.com/kgrozis/retro-siege/commit/6dc7d1fcbdea8d58216404efbb6245d417a9d7fe). [CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52399508225); [Pages run](https://github.com/kgrozis/retro-siege/actions/runs/52399508149) failed at configure-pages (Pages site not found). Enable GitHub Actions as Pages source in repository settings and rerun.
 - Production deployment cannot be claimed until a Pages URL has been verified.
 - Physical iPhone/iPad Safari testing requires eligible devices. The workspace lacked a functioning browser executable, so the automated test simulates the DOM and Canvas rather than rendering in a real browser.
-- Initial prototype uses dependency-free JavaScript and Canvas because external package registry access was unavailable; migration to Phaser/TypeScript/Vite is deferred until warranted. Remote repository exists, but code publication is pending.
+- Initial prototype uses dependency-free JavaScript and Canvas because external package registry access was unavailable; migration to Phaser/TypeScript/Vite is deferred until warranted. Source publication and CI are verified.
 
 ## Next actions
 
-1. Push the tested prototype and verify GitHub Actions and Pages.
+1. Enable repository Pages and verify the live deployment.
 2. Complete physical iPhone/iPad acceptance and PWA lifecycle checks (#1, #2, #4).
 3. Tune difficulty and beginner controls (#3, #8), then expand land invasion (#5, #7).
 

@@ -25,7 +25,7 @@ The chief of staff updates this checklist with links/evidence. Independent QA mu
 - [x] Dependency-free Node.js build completed (npm run build).
 - [x] npm test: platform checks, simulated touch smoke test, six model tests pass.
 - [ ] Browser console clean of unexpected errors in gameplay.
-- [ ] GitHub Actions workflow successful on release commit.
+- [x] [GitHub CI workflow successful](https://github.com/kgrozis/retro-siege/actions/runs/52399508225) for initial game commit (Pages deployment is separate).
 - [ ] Pages source correctly configured and deployment succeeded.
 - [ ] Pages URL loaded through HTTPS at repository subpath; assets resolve and game is playable.
 - [ ] PWA install or offline support claims made only after tests; no stale build after update.
@@ -39,6 +39,6 @@ The chief of staff updates this checklist with links/evidence. Independent QA mu
 | Browser / emulated mobile | Blocked | No browser executable available. No visual/layout or real service-worker test. |
 | Physical iPhone | Pending | — |
 | Physical iPad | Pending | — |
-| Live Pages deployment | Pending | — |
+| Live Pages deployment | Blocked | [Configure Pages failed](https://github.com/kgrozis/retro-siege/actions/runs/52399508149) because Pages is not enabled. |
 
 **Release decision:** Local prototype passes automated checks. Full v0.1 acceptance remains pending live Pages and actual iOS Safari verification. QA reports blockers with reproduction steps, severity and owner. The chief of staff distinguishes prototype delivery from a fully accepted v0.1 release.
