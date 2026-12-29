@@ -6,10 +6,11 @@ The game is delivered as a dependency-free static HTML/CSS/JavaScript applicatio
 
 ### Boundaries
 
-- **Simulation/state:** phase timer, wave generation, construction occupancy, damage, score, victory/defeat and restart. Keep logic independently testable when possible.
-- **Rendering:** fit a logical battlefield into available pixels without stretching; distinguish world coordinates from CSS/screen coordinates.
-- **Input:** pointer events unified across touch/mouse, transformed to world coordinates, respecting cancellation and UI controls.
-- **Presentation/UI:** phase timer, controls, feedback, pause, accessibility and responsive safe-area layout.
+- **Simulation/state (`src/model.js`):** phase timer, wave generation, construction occupancy, damage, score, victory/defeat and restart. Pure ES module with zero DOM/Canvas references.
+- **Rendering (`src/render.js`):** procedural Canvas drawing; reads simulation state from `model.js` without mutating it.
+- **Input & controller (`src/game.js`):** pointer/keyboard events unified across touch/mouse, transformed to world coordinates, HUD sync, and RAF loop; re-exports the public `model.js` and `render.js` API.
+- **Viewport & PWA (`src/platform.js`, `sw.js`):** fits the logical battlefield into available pixels without stretching and manages version-pinned service-worker caching. All relative module imports inside `src/` carry `?v=<release>` and are precached in `sw.js` (enforced by `scripts/verify.mjs`).
+- **Presentation/UI (`index.html`, `styles.css`):** phase timer, controls, feedback, pause, accessibility and responsive safe-area layout.
 - **Persistence:** versioned, local save format when introduced; validate schema and recover gracefully from storage restrictions.
 - **Deployment:** static build output under the repository path; no server required to play the initial release.
 

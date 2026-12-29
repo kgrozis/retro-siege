@@ -53,6 +53,18 @@ async function checkJs(dir) {
   }
 }
 await checkJs(at('src'));
+// Ensure every relative ES module specifier inside src/ is version-pinned and precached by sw.js.
+for (const item of await readdir(at('src'), { withFileTypes: true })) {
+  if (!item.isFile() || !/\.(m?js)$/.test(item.name)) continue;
+  const source = await readFile(resolve(at('src'), item.name), 'utf8');
+  for (const match of source.matchAll(/\b(?:import|export)\b[^'"]*?\bfrom\s+['"](\.[^'"]+)['"]/g)) {
+    const spec = match[1];
+    assert.equal(new URL(spec, `${base}src/${item.name}`).searchParams.get('v'), version, `Unversioned module import in src/${item.name}: ${spec}`);
+    const rel = localPath(new URL(spec, `${base}src/${item.name}`).href);
+    assert.ok(sw.includes(`'./${rel}'`), `Missing precached module dependency: ${rel}`);
+    assert.ok((await stat(at(rel))).isFile(), `Broken module import in src/${item.name}: ${spec}`);
+  }
+}
 await checkJs(at('scripts'));
 assert.equal(spawnSync(process.execPath,['--check',at('sw.js')]).status,0);
 console.log('✓ HUD contracts, local asset paths, relative PWA scope, and JS syntax verified');

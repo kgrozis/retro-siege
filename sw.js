@@ -1,14 +1,14 @@
 // Each active worker pins the whole shell to one release. Do not skipWaiting:
 // old clients keep their complete cached release until every old game tab closes.
 // On the next launch, the new worker and its entire verified shell activate together.
-const RELEASE = '0.3.1';
-const CACHE = 'retro-siege-v0.3.1';
+const RELEASE = '0.3.2';
+const CACHE = 'retro-siege-v0.3.2';
 const SCOPE = self.registration.scope;
 const url = path => new URL(path, SCOPE).href;
 const versioned = path => url(`${path}?v=${RELEASE}`);
 const SHELL = url('./index.html');
 const CORE = [SHELL, ...[
-  './styles.css', './src/platform.js', './src/game.js',
+  './styles.css', './src/platform.js', './src/model.js', './src/render.js', './src/game.js',
   './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png',
   './assets/icon-512.png', './assets/icon-maskable.png'
 ].map(versioned)];

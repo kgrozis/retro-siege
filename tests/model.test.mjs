@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SiegeGame, COST, PHASE_TIME, FORT, fleetForWave, ENEMY_TYPES, WALL_PIECES, WALL_SHAPES, wallOffsets, DIFFICULTIES } from '../src/game.js';
+import { SiegeGame, COST, PHASE_TIME, FORT, fleetForWave, ENEMY_TYPES, WALL_PIECES, WALL_SHAPES, wallOffsets, DIFFICULTIES } from '../src/model.js';
 
 const create = () => new SiegeGame({ random: () => .35 });
 
