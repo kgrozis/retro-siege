@@ -53,7 +53,7 @@ Persistent role files are not individually running agents. Only actual agent ses
 
 ### Post-review v0.3 refinement session (`fix/v0.3-refinements`)
 
-- **Date / milestone:** 2026-12-29 · v0.3.0 post-review refinements (local branch, not yet merged/deployed)
+- **Date / milestone:** 2026-12-29 · v0.3.1 post-review refinements (`fix/v0.3-refinements`)
 - **Agent(s) actually run:** coordinating agent directly (no specialist subagents spawned).
 - **Fixes applied:** seaward-first `landingSpawnPoint()` preventing troops spawning inside or bypassing shoreline walls; `canPlace()` excludes `upgrade`; weapon range rings rendered for cannons and mortars as well as towers; mouse hover updates `#hint` preview; optional keyboard shortcuts `5`–`8` for `gate`/`upgrade`/`mortar`/`trap`; `rotation` converted to a getter derived from `turn`; precomputed blocking list in bombard `navalTarget()`; removed fragile sticky `top:49px` offset on `.instruction` in landscape side deck and updated stale comments; fixed `0:30` → `0:36` timer placeholder in `index.html`; reconciled stale v0.3 status lines in `docs/ROADMAP.md`, `docs/GAME_DESIGN.md`, `docs/RELEASE_CHECKLIST.md`, and `CHANGELOG.md`.
 - **Tests added:** shoreline landing clearance (`tests/model.test.mjs`), `canPlace()` upgrade guard (`tests/model.test.mjs`), `rotation` getter sync (`tests/model.test.mjs`), difficulty-specific `localStorage` high-score isolation, desktop hover hint preview, and `5`–`8` hotkeys (`tests/game-smoke.cjs`).
