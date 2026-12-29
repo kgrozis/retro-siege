@@ -65,11 +65,11 @@ test('installs all versioned core files atomically using HTTP cache reload', asy
   await app.dispatch('install');
   const filePaths = app.downloaded.map(request => request.url);
   assert.ok(filePaths.includes(shellUrl));
-  for (const resource of ['styles.css','src/platform.js','src/game.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png']) {
+  for (const resource of ['styles.css','src/platform.js','src/model.js','src/render.js','src/game.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png']) {
     assert.ok(filePaths.includes(`${scope}${resource}?v=${release}`),`Missing precache ${resource}`);
   }
   assert.ok(app.downloaded.every(request => request.cache === 'reload'));
-  assert.equal(app.stores.get(current).size,9);
+  assert.equal(app.stores.get(current).size,11);
 });
 
 test('refuses installation and drops partial cache on mismatched shell release', async () => {

@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
+const modelSource = fs.readFileSync(path.join(__dirname, '../src/model.js'), 'utf8');
+const renderSource = fs.readFileSync(path.join(__dirname, '../src/render.js'), 'utf8');
+const gameSource = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
 const elements = new Map();
 const contexts = [];
 const children = new Map();
@@ -62,7 +64,10 @@ const sandbox={
 };
 sandbox.window=sandbox; sandbox.self=sandbox; sandbox.globalThis=sandbox;
 vm.createContext(sandbox);
-vm.runInContext(source.replace(/^export /gm, ''),sandbox,{filename:'src/game.js'});
+const stripModule = code => code.replace(/^(?:import\b.*?;|export\s+\{[^}]*\}\s+from\s+['"][^'"]+['"];)\s*$/gm, '').replace(/^export /gm, '');
+vm.runInContext(stripModule(modelSource), sandbox, { filename: 'src/model.js' });
+vm.runInContext(stripModule(renderSource), sandbox, { filename: 'src/render.js' });
+vm.runInContext(stripModule(gameSource), sandbox, { filename: 'src/game.js' });
 doc.dispatchEvent({type:'DOMContentLoaded'});
 // Observe the real model used by actual DOM handlers without shipping a debug API.
 vm.runInContext(`
