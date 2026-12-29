@@ -51,6 +51,13 @@ Persistent role files are not individually running agents. Only actual agent ses
 - Live desktop verified v0.3 READY, Normal selection shown, fleet intel (five scouts), full construction toolbar, fortification (180→165g), mortar (165→90g), undo (90→165g), new straight-three wall (165→135g), DEFEND, idle prompt, manual scout selection with visible lock and shots, and restart.
 - Next: physical iPhone/iPad landscape usability, expanded mobile viewport checks, installed PWA lifecycle. These remain open separately from hosted prototype delivery.
 
+### Post-review v0.3 refinement session (`fix/v0.3-refinements`)
+
+- **Date / milestone:** 2026-12-29 · v0.3.1 post-review refinements (`fix/v0.3-refinements`)
+- **Agent(s) actually run:** coordinating agent directly (no specialist subagents spawned).
+- **Fixes applied:** seaward-first `landingSpawnPoint()` preventing troops spawning inside or bypassing shoreline walls; `canPlace()` excludes `upgrade`; weapon range rings rendered for cannons and mortars as well as towers; mouse hover updates `#hint` preview; optional keyboard shortcuts `5`–`8` for `gate`/`upgrade`/`mortar`/`trap`; `rotation` converted to a getter derived from `turn`; precomputed blocking list in bombard `navalTarget()`; removed fragile sticky `top:49px` offset on `.instruction` in landscape side deck and updated stale comments; fixed `0:30` → `0:36` timer placeholder in `index.html`; reconciled stale v0.3 status lines in `docs/ROADMAP.md`, `docs/GAME_DESIGN.md`, `docs/RELEASE_CHECKLIST.md`, and `CHANGELOG.md`.
+- **Tests added:** shoreline landing clearance (`tests/model.test.mjs`), `canPlace()` upgrade guard (`tests/model.test.mjs`), `rotation` getter sync (`tests/model.test.mjs`), difficulty-specific `localStorage` high-score isolation, desktop hover hint preview, and `5`–`8` hotkeys (`tests/game-smoke.cjs`).
+
 **Deferred:** operable gate toggles/allied movement, advanced economy, audio, bosses and campaign systems. Deeper PWA/device lifecycle validation remains open.
 
 ## Verified v0.2 baseline

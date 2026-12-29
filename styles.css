@@ -170,7 +170,7 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
   .tool-icon{transform:scale(.85)}
   .secondary{font-size:.68rem}
 }
-/* Short, wide phone screens put the seven construction controls (and battle
+/* Short, wide phone screens put the construction controls (and battle
    actions) in a thumb-friendly side deck, preserving battlefield height.
    The deck may scroll on very short dynamic Safari viewports; the canvas never does. */
 @media(orientation:landscape) and (max-height:500px) and (min-width:500px){
@@ -178,7 +178,7 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
   .command-bar{grid-column:1/-1}
   .battle-area{grid-column:1;grid-row:2}
   .control-deck{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:5px;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:4px}
-  .instruction{padding:3px 2px;flex:0 0 auto;order:1;position:sticky;top:49px;z-index:1;background:var(--ink)}
+  .instruction{padding:3px 2px;flex:0 0 auto;order:1;background:var(--ink)}
   #hint{text-align:left;font-size:.67rem;line-height:1.25}
   .touch-controls{display:contents}
   .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start;flex:0 0 auto;order:2}
@@ -192,7 +192,6 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
   .target-status,.target-guide{text-align:left;font-size:.67rem}
   .target-status{padding:5px 4px}
   .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:5px;position:sticky;top:0;order:0;z-index:2;background:var(--ink);padding:1px 0 4px;flex:0 0 auto}
-  .control-deck:has(#difficultyPanel:not([hidden])) .instruction{position:static}
   .difficulty-panel{grid-column:1/-1;justify-content:space-between;gap:3px}
   .difficulty-panel label{font-size:.66rem}
   #difficulty{min-width:84px;font-size:16px;padding:4px 5px}

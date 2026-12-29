@@ -2,6 +2,15 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
+## v0.3.1 — Art of Defense refinements (pending PR)
+
+- Bumped release and service-worker cache version to `0.3.1` so returning players/PWAs pick up updated assets cleanly.
+- Landing craft deploy troops clear of shoreline blocking structures (seaward-first so coastal walls hold their defensive line).
+- Placement range rings shown for cannons and mortars in addition to archer towers; desktop mouse hover updates `#hint` preview text.
+- `canPlace()` excludes `upgrade` to match `repair`; `rotation` derived from `turn`; optional keyboard shortcuts `5`–`8` select gate, fortify, mortar, and trap.
+- Precomputed structure/blocking lists in bombard `navalTarget()`; removed fragile sticky `top:49px` offset in landscape phone side deck; fixed `0:30` → `0:36` initial timer placeholder.
+- Added regression tests for shoreline landing clearance, `canPlace()`, `rotation` getter, hover preview, hotkeys `5`–`8`, and difficulty-specific `localStorage` high-score isolation; reconciled stale v0.3 status docs.
+
 ## v0.3.0 — Art of Defense (hosted prototype)
 
 **Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/); 28/28 Node tests, scaled touch, independent QA, CI, production deployment and live desktop smoke passed. Physical iOS and installed PWA acceptance remain open.**
