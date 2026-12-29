@@ -1,6 +1,6 @@
 # Release Checklist — v0.3 Art of Defense
 
-**Candidate status:** Release candidate PASS (local model, static, scaled touch, service-worker and production build; Pages pending). Checked items reflect independent local model/static/scaled-input evidence only; production publication remains pending. The v0.2 hosted prototype and positive product owner playtest are baseline evidence, not substitutes for v0.3 review or physical Safari acceptance.
+**Release status:** v0.3 hosted prototype shipped (local model, static, scaled touch, service-worker, CI, Pages and live desktop smoke passed). Physical iOS and further mobile visual coverage remain pending. The v0.2 hosted prototype and positive product owner playtest are baseline evidence, not substitutes for v0.3 review or physical Safari acceptance.
 
 Work tracked in [#15 — Manual target lock](https://github.com/kgrozis/retro-siege/issues/15), [#13 — Original geometry and tactical construction](https://github.com/kgrozis/retro-siege/issues/13), [#14 — Difficulty, scouting and reports](https://github.com/kgrozis/retro-siege/issues/14), and [#12 — Touch UX, graphics, QA/release](https://github.com/kgrozis/retro-siege/issues/12).
 
@@ -14,7 +14,7 @@ Work tracked in [#15 — Manual target lock](https://github.com/kgrozis/retro-si
 - [x] Defeated, beached or otherwise disappeared targets clear selection; no next target is acquired until another valid tap.
 - [x] Deliberate new/blank taps switch or clear lock respectively; in-flight projectiles remain bound to their original target and cannot retarget.
 - [x] Pause/resume, phase transition and restart preserve the expected guard/reset behavior without creating an implicit lock.
-- [ ] Manual combat feedback shows target/health or actionable no-target prompt and clearly explains retapping after defeat.
+- [x] Manual combat feedback shows target/health or actionable no-target prompt and clearly explains retapping after defeat; verified on live desktop.
 - [x] Seeded ordinary-cadence play runs demonstrate a viable opening and at least one mixed-threat encounter, while idle artillery cannot fire or acquire targets (trap kills, if triggered, are legitimate passive defense).
 
 ## Original geometric wall construction
@@ -55,7 +55,7 @@ Work tracked in [#15 — Manual target lock](https://github.com/kgrozis/retro-si
 - [x] Automated `npm test` and `npm run build` pass; regression covers manual lock, geometry, touch controls, static release and SW.
 - [x] Version labels, package/build metadata, release cache and asset paths agree; static/cache tests pass.
 - [x] Independent review completed with defects recorded and any P0 fixes retested.
-- [ ] CI and Pages succeed on the release commit; live v0.3 loads and representative target/build/upgrade, new defense, difficulty/intel and report controls are exercised.
+- [x] CI and Pages succeed; live v0.3 loads and representative target/build/upgrade, mortar, default difficulty, and intel controls were verified. Report and difficulty changes passed simulated input; full mobile browser review remains open.
 - [x] Only original assets introduced; no secrets or protected existing-game content included.
 
 ## Independent QA disposition
@@ -65,12 +65,12 @@ Work tracked in [#15 — Manual target lock](https://github.com/kgrozis/retro-si
 | Integrated local tests/build | PASS | `npm test`: 28/28 Node tests (23 gameplay model, 5 service-worker), static verification and both touch smoke flows; `npm run build`: pass. |
 | Independent model and opening-cadence review | PASS | 30 seeded runs; model isolation checks for targeting, geometry and economy; previously failing same-update loss/report replay now passes. See development status for methods/results. |
 | Scaled input simulation | PASS | Two simulated DOM/Canvas pointer flows and static miniature-shape checks; not actual browser layout or physical touch. |
-| Live browser / representative mobile viewport | Pending | Actual visual layout review not yet verified. |
+| Live desktop browser | PASS (smoke) | v0.3, intel, fortify, mortar, undo, straight-three placement, manual scout lock and restart; mobile layout review pending. |
 | Physical iPhone Safari | Unverified | — |
 | Physical iPad Safari | Unverified | — |
-| v0.3 live Pages | Pending | — |
+| v0.3 live Pages | PASS | [Deployment](https://github.com/kgrozis/retro-siege/actions/runs/52599261063), [CI](https://github.com/kgrozis/retro-siege/actions/runs/52599261111), [game](https://kgrozis.github.io/retro-siege/). |
 
-**Release decision:** Independent local review found no remaining P0 implementation blockers; full integration/build passed; recommend hosted prototype release after CI and live Pages verification. Physical iOS acceptance remains open. The chief of staff records tests and blockers separately from actual deployment and physical-device acceptance.
+**Release decision:** Independent local review found no remaining P0 implementation blockers; full integration/build passed; hosted prototype published after CI and live Pages verification. Physical iOS acceptance remains open. The chief of staff records tests and blockers separately from actual deployment and physical-device acceptance.
 
 ---
 

@@ -2,11 +2,11 @@
 
 **Milestone:** v0.3.0 Art of Defense — full sprint
 
-**Status:** v0.3 release candidate PASS — independent model, scaled-input, full integrated test and production build passed; live publication verification pending. v0.2 remains the last verified hosted prototype.
+**Status:** v0.3 hosted prototype shipped — independent model, scaled-input, integrated tests, CI, Pages and live desktop smoke passed. Physical iOS acceptance remains open.
 
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access).
 
-**Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.2) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52421074289).
+**Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.3) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261063).
 
 **Product owner:** Product Owner
 
@@ -21,8 +21,8 @@ The product owner positively playtested v0.1 and v0.2. The device model, operati
 | Construction / Gameplay | Original wall geometry, rotation symmetry, 10g/cell, fortified upgrades, gates, mortar and traps, preview/undo | Integrated; [#13](https://github.com/kgrozis/retro-siege/issues/13); independent geometry (17 orientations), price/undo, upgraded wall damage preservation, isolated mortar/trap and report checks passed |
 | Enemy AI | Preserve recognizable mixed threats and validate fair opening under manual fire | Existing fleet roles retained; 30-run independent comparison supports learnable Easy/Normal openings and meaningful Hard challenge |
 | Art & graphics + Platform | Manual lock/no-target, piece miniature/cost, new defense/effect visuals, difficulty/intel/report and responsive touch | Integrated; [#12](https://github.com/kgrozis/retro-siege/issues/12), [#14](https://github.com/kgrozis/retro-siege/issues/14); static/source and scaled DOM/Canvas facade review passed, real mobile visuals remain pending |
-| Platform & DevOps | Static verification, touch smoke, mobile responsiveness and coherent v0.3 asset/cache/deployment | Integrated; static release/cache and 5 simulated SW tests passed; scaled touch facade passed. Actual mobile device testing and production publication remain pending |
-| Independent QA | Independently review integrated candidate, no-auto-acquisition proof, geometry/undo regressions and plausible opening play | Independent local review passed after fixing same-timestep loss/report race; final npm test/build PASS, Pages verification pending |
+| Platform & DevOps | Static verification, touch smoke, mobile responsiveness and coherent v0.3 asset/cache/deployment | Integrated; static release/cache and 5 simulated SW tests passed; scaled touch facade passed. Production CI and Pages passed; actual mobile device testing remains pending |
+| Independent QA | Independently review integrated candidate, no-auto-acquisition proof, geometry/undo regressions and plausible opening play | Independent local review passed after fixing same-timestep loss/report race; final npm test/build PASS, live desktop smoke passed |
 | Campaign & progression | Wave composition intel, Easy/Normal/Hard, score isolation, battle reports and opening progression | Integrated; [#14](https://github.com/kgrozis/retro-siege/issues/14); mode scaling, restart, fleet intel and report gold/HP accounting passed isolated and seeded checks |
 | Audio & cinematics | No implementation this sprint | Deferred |
 
@@ -31,9 +31,9 @@ The product owner positively playtested v0.1 and v0.2. The device model, operati
 - **Chief of staff:** activated to define the owner-approved full scope, update roadmap/backlog/acceptance gates and reconcile gameplay/platform contracts, then independently review integrated gameplay.
 - **Gameplay specialist:** activated for manual lock, expanded wall shapes, new defensive options, difficulty/intel/reports, model/render/input integration and deterministic tests.
 - **Platform specialist:** activated for touch guidance, target status, miniature piece/cost, tools/difficulty/intel/reports, release cache/version and scaled input regression.
-- **Coordinating agent:** created and manages issues #12–#15, PR/deployment workflow, integration and independent review.
+- **Coordinating agent:** created and manages issues #12–#15, merged [PR #16](https://github.com/kgrozis/retro-siege/pull/16), verified production deployment and live desktop build/targeting smoke.
 
-Persistent role files are not individually running agents. Only actual agent sessions appear above; Local independent review evidence is below; production release remains unverified.
+Persistent role files are not individually running agents. Only actual agent sessions appear above; Independent local evidence and live deployment evidence are below.
 
 ## Independent v0.3 candidate QA — local evidence
 
@@ -43,13 +43,13 @@ Persistent role files are not individually running agents. Only actual agent ses
 - **Targeting/defenses:** isolated assertions confirmed blank clear, out-of-range lock, no alternative to a selected ship or out-of-range infantry target, tower land-only, retap after death, beached craft clearing instead of targeting its troops, and no retargeting in-flight projectiles. All 17 distinct orientations and eight footprint costs/atomic placement/undo passed; CSS miniature masks match each model footprint. Upgrade of damaged wall (20/46 HP → 54/80 → undo 20/46) preserves damage. Closed gate, mortar and trap placement, prices and undo passed.
 - **Report integrity:** overlapping mortar shots recorded exactly two kills (direct + nearby hostile, distant hostile undamaged), no duplicate gold, traps triggered once and did not double-count, overkill clamped to actual HP. Independent review discovered a same-update game-over race where a later friendly hit could change score/gold after report froze. Gameplay agent added phase guards; original reproduction retested and passed. All 30 run reports matched actual battle gold difference and damage category totals. Fleet intel matched the spawn queue in every run.
 - **Static and simulated touch:** static verification passed (including 17 normalized miniature masks); two DOM/Canvas-facade touch flows passed, including manual lock/reselection, expanded pieces, defense tools, difficulty retention and report behavior; five service-worker lifecycle tests passed. These verify wiring and scaled coordinates, not actual screen rendering or device/PWA lifecycle.
-- **Physical device / publication:** no real iPhone or iPad tested; no claim of v0.3 production deployment until live verification. Final integrated `npm test` passed all 28/28 Node tests (23 gameplay model, 5 service-worker), static HUD/asset/cache/minimap checks and both scaled touch smoke flows; `npm run build` passed; `git diff --check` clean. Independently rerun after both specialist handoffs.
+- **Physical device / publication:** no real iPhone or iPad tested; live desktop smoke verified separately below. Final integrated `npm test` passed all 28/28 Node tests (23 gameplay model, 5 service-worker), static HUD/asset/cache/minimap checks and both scaled touch smoke flows; `npm run build` passed; `git diff --check` clean. Independently rerun after both specialist handoffs.
 
-## Release risks and next actions
+## Release evidence and next actions
 
-1. Integrate the full manual targeting, wall, defense, difficulty/intel and reporting contracts. Explicit blank taps and defeated/beached/phase-invalid targets clear lock; out-of-range targets remain selected and idle weapons cannot switch to another target.
-2. Independently verify no auto-acquisition, no retarget on defeat, tower infantry-only behavior, accurate geometry/rotation/preview/undo, new defense behavior, intel accuracy, difficulty persistence, battle report accounting, usable ordinary tap cadence and mobile regression. Track physical iOS acceptance in #1/#2.
-3. Local production checks passed; verify GitHub Actions/Pages and live v0.3 before announcing a new hosted prototype.
+- [PR CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52599176503), [main CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261111), and [Pages deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261063).
+- Live desktop verified v0.3 READY, Normal selection shown, fleet intel (five scouts), full construction toolbar, fortification (180→165g), mortar (165→90g), undo (90→165g), new straight-three wall (165→135g), DEFEND, idle prompt, manual scout selection with visible lock and shots, and restart.
+- Next: physical iPhone/iPad landscape usability, expanded mobile viewport checks, installed PWA lifecycle. These remain open separately from hosted prototype delivery.
 
 **Deferred:** operable gate toggles/allied movement, advanced economy, audio, bosses and campaign systems. Deeper PWA/device lifecycle validation remains open.
 

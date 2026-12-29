@@ -2,9 +2,9 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
-## Unreleased — v0.3.0 Art of Defense
+## v0.3.0 — Art of Defense (hosted prototype)
 
-**Local release candidate passed 28/28 Node tests, static/scale-input checks and production build; independent model QA passed. Live publication verification pending:**
+**Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/); 28/28 Node tests, scaled touch, independent QA, CI, production deployment and live desktop smoke passed. Physical iOS and installed PWA acceptance remain open.**
 
 - Explicit manual target lock for cannons and archer towers; no automatic acquisition or switching; reacquire each enemy deliberately.
 - Eight original wall pieces, including straight three, square, T-junction, stagger and cross; 10g per occupied cell, explicit rotation, preview, placement and undo.
