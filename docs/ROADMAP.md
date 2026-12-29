@@ -4,9 +4,9 @@ The version names describe proposed scope. The product owner can reprioritize af
 
 | Version | Milestone | Planned deliverables | Release gate |
 |---|---|---|---|
-| **0.1** | Arcade Foundations | Responsive coastal battlefield; timed construction; place and rotate wall sections; cannons; touch targeting; naval raids; destructible defenses; score and waves; game over/restart; deployment | One complete touch-controlled session, clean build, verified Pages URL, QA review |
-| 0.2 | Land Invasion | Expand first rudimentary landing craft and infantry; archers, defensive towers, troop movement, additional enemy ship variety | Ships and landed troops present distinct readable threats |
-| 0.3 | Art of Defense | Gold and resources, repairs, gates, wall upgrades, specialized weapons, traps | Upgrades change meaningful decisions; no economy deadlocks |
+| 0.1 | Arcade Foundations — prototype live; product owner playtest positive | Responsive coastal battlefield; timed construction; place and rotate wall sections; cannons; touch targeting; naval raids; destructible defenses; score and waves; game over/restart; deployment | One complete touch-controlled session, clean build, verified Pages URL, QA review |
+| **0.2** | Land Invasion — current milestone | **Essential scope:** meaningful fleet variety and distinct infantry roles; anti-infantry archer towers; improved wall shape/rotation, placement preview, undo and constraints; touch UX and regression tests | Distinct land and sea threats, practical counterplay, safe responsive construction, independent QA and verified Pages deployment |
+| 0.3 | Art of Defense | Gold and resources, repairs, gates, wall upgrades, specialized weapons, traps; deeper economy and difficulty/balance options considered | Upgrades change meaningful decisions; no economy deadlocks |
 | 0.4 | Conquest Campaign | Several original coastal maps, islands, enemy factions, difficulty tiers, bosses, campaign progression | Complete first campaign chapter and save/reload |
 | 0.5 | Living Fortress | Barracks, workshop, docks, recruitment, resource production, persistent fortress improvements | Building economy remains intuitive on phone |
 | 0.6 | Naval Warfare | Player defensive fleet, ship movement/orders, boarding and counterattacks | Navy complements rather than replaces fortress defense |
@@ -17,7 +17,23 @@ The version names describe proposed scope. The product owner can reprioritize af
 
 Online hosting comes first. Progressive Web App installability is desirable but must be tested on iOS before being advertised. Offline play and real-time online multiplayer are separate technical initiatives; evaluate their scope and backend/security needs before committing them to a version.
 
-## v0.1 backlog
+## Current sprint — v0.2 essentials
+
+**Goal:** Ship a focused upgrade that makes invasions tactically richer without losing the short mobile arcade loop that the product owner enjoyed in the v0.1 playtest.
+
+| Priority | Workstream | Owner | Issue / dependency | Acceptance outcome |
+|---|---|---|---|---|
+| P0 | Fleet variety | Enemy AI + Gameplay | [#5](https://github.com/kgrozis/retro-siege/issues/5) | Multiple original ship classes with visibly different tactical behavior, plus consistent damage and destruction |
+| P0 | Infantry roles and landing | Enemy AI + Gameplay | [#7](https://github.com/kgrozis/retro-siege/issues/7); fleet contracts | Multiple landed infantry roles behave differently, threaten the fort and can be defeated |
+| P0 | Archer tower | Construction + Gameplay | [#5](https://github.com/kgrozis/retro-siege/issues/5); infantry targeting | Buildable land defense with distinct anti-infantry role, range/cost tradeoff and readable feedback |
+| P0 | Improved touch construction | Construction + Platform | [#10](https://github.com/kgrozis/retro-siege/issues/10) | Distinct wall configurations, explicit rotation, valid/invalid preview, undo/refund for current build actions and atomic rejection of invalid placements |
+| P0 | Integration, UI and QA | Platform + Graphics + Independent QA | [#9](https://github.com/kgrozis/retro-siege/issues/9), all P0 items; [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2) remain physical-device gates | Confirm touch controls and mobile layout, existing gameplay, reproducible tests, release version/cache and live Pages |
+
+The gameplay and platform specialists agreed the v0.2 contract in [GAME_DESIGN.md](GAME_DESIGN.md). Implementation and acceptance remain in progress.
+
+**Deferred:** audio/music, difficulty settings and major balancing, end-of-battle reports, boss encounters, advanced economy, additional campaigns and cosmetics. Basic fairness/regression checks remain required; do not introduce new systems to satisfy them. These enhancements return to the backlog after the essentials ship.
+
+## v0.1 backlog (historical)
 
 Statuses are provisional assignments, not issue numbers. The chief of staff should migrate these into GitHub issues and add issue links.
 

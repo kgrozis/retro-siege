@@ -1,12 +1,48 @@
 # Chief of Staff — Development Status
 
-**Milestone:** v0.1.0 Arcade Foundations  
-**Status:** Playable v0.1 prototype deployed; physical iOS acceptance pending  
-**Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access)  
-**Deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697173)  
-**Product owner:** Product Owner  
+**Milestone:** v0.2.0 Land Invasion — essential sprint
+**Status:** Integrated P0 candidate passed local verification; awaiting GitHub release workflow. v0.1 is the last verified deployed version.
+**Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access)
+**Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.1) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697173)
+**Product owner:** Product Owner
 
-## Session dashboard
+The product owner confirmed playing v0.1 and said it was good. The device model, OS and detailed test procedure were not provided; this is positive user feedback, not verified physical iPhone/iPad acceptance.
+
+## Current sprint dashboard
+
+| Role | v0.2 essential assignment | Status / evidence |
+|---|---|---|
+| Chief of staff | Scope, issue dependencies, release gates and coordinated handoffs | Implemented updated roadmap, backlog, design contract and v0.2 QA checklist |
+| Gameplay / Enemy AI | Distinct fleets and infantry, landings, attack behavior | Integrated; distinct fleets and landed enemies verified by deterministic tests and seeded simulations; [#5](https://github.com/kgrozis/retro-siege/issues/5), [#7](https://github.com/kgrozis/retro-siege/issues/7) |
+| Construction / Gameplay | Archer tower, wall shapes/orientations, atomic preview/placement/undo | Integrated; all three shapes, tower, repair and exact undo tested; [#5](https://github.com/kgrozis/retro-siege/issues/5), [#10](https://github.com/kgrozis/retro-siege/issues/10) |
+| Art & graphics | Readable enemy role silhouettes, tower attack and placement/target cues | Integrated original procedural silhouettes, attack cues and range/placement preview; source reviewed, live visual check pending |
+| Platform & DevOps | Mobile controls, prices, responsive layout, deployment version/cache | Integrated; static and simulated service-worker tests pass; [#10](https://github.com/kgrozis/retro-siege/issues/10), [#9](https://github.com/kgrozis/retro-siege/issues/9) |
+| Independent QA | Regression, mixed threat, construction and deployment verification | Independent local model and scaled touch checks passed; candidate publication pending; [#9](https://github.com/kgrozis/retro-siege/issues/9); physical-device issues [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2) remain open acceptance tasks |
+| Campaign & progression | Preserve existing wave/escalation baseline | Basic gameplay regression only; expanded difficulty/balance and reports deferred |
+| Audio & cinematics | No implementation this sprint | Deferred |
+
+### Actual agent sessions — v0.2
+
+- **Chief of staff:** activated; scoped essentials, updated seven documentation files, synchronized contracts with gameplay and platform.
+- **Gameplay specialist:** activated; implementation covers gameplay, construction, enemy AI and original in-game graphics workstreams.
+- **Platform specialist:** activated; implementation covers touch control layout, accessibility, mobile integration and release cache/version management.
+- **Coordinating agent:** issues #9 and #10 created; owns integration, independent verification coordination and GitHub Pages deployment. Coordinated independent QA, corrected paused phase advancement, and verified 12 seeded five-wave comparisons: all default runs encountered landings while surviving; prioritizing transports reduced landings in every run. No v0.2 deployment confirmed yet.
+
+Roles are persistent instructions, not permanently running agents. Separate specialist processes are only counted if actually activated.
+
+## Release risks and next actions
+
+1. Full regression suite passed locally; verify CI on the release branch.
+2. Verify the live v0.2 browser UI; physical device layout and installed-PWA coverage remain unverified.
+3. Build and publish the candidate; verify GitHub Actions and the Pages URL before announcing v0.2. Keep planned work and verified results separate in the changelog/checklist.
+
+**Independent QA (local):** 12 deterministic five-wave comparisons confirmed both landing threats and priority-fire counterplay. All automated scaled input checks passed; five service-worker behavior tests passed. Review identified keyboard phase transition while paused; corrected and retested. Full npm test: 17/17 Node model and service-worker tests, static verification, both simulated touch flows. npm run build passed.
+
+**Deferred:** audio/music, difficulty settings, deeper balance pass, battle reports, bosses, larger progression systems and advanced PWA lifecycle validation. Verify basic version freshness and no offline regressions in current sprint where possible.
+
+## Verified v0.1 baseline
+
+### Historical prototype dashboard
 
 | Role | Workstream | Status | Verified outcome / outstanding work |
 |---|---|---|---|
@@ -29,14 +65,14 @@
 
 A configured role is not a continuously running agent. This table represents functional workstreams and provisional assignments. Report actual active agent sessions, commits and test results separately; do not describe unstarted roles as autonomous workers.
 
-## Blockers and risks
+### v0.1 verified deployment evidence and outstanding follow-ups
 
 - Pages was enabled by the product owner. [CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697164), [deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697173), and the hosted game loaded and responded to gameplay controls in a desktop browser. Issue #6 closed.
 - Production deployment verified at https://kgrozis.github.io/retro-siege/.
 - Physical iPhone/iPad Safari testing requires eligible devices. Automated simulated tests are distinct from the live desktop browser smoke test and physical iOS testing.
 - Initial prototype uses dependency-free JavaScript and Canvas because external package registry access was unavailable; migration to Phaser/TypeScript/Vite is deferred until warranted. Source publication and CI are verified.
 
-## Next actions
+### Original v0.1 follow-up plan (superseded by current scope)
 
 1. Test actual iPhone/iPad Safari and record usability feedback.
 2. Verify PWA lifecycle and offline behavior (#4).

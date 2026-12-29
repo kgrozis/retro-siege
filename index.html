@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+  <meta name="retro-siege-release" content="0.2.0">
   <meta name="theme-color" content="#101d24">
   <meta name="description" content="Build your fortress, repel the invasion, and hold the coast in Retro Siege. A touch-first arcade defense game.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Retro Siege</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.2.0">
+  <link rel="icon" href="./assets/icon.svg?v=0.2.0" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.2.0">
+  <link rel="stylesheet" href="./styles.css?v=0.2.0">
 </head>
 <body>
   <main class="game-shell" aria-label="Retro Siege">
     <header class="command-bar">
-      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.1</span></div>
+      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.2</span></div>
       <div class="phase-panel" role="status">
         <strong id="phase">BUILD</strong><span class="timer" id="timer">0:30</span>
       </div>
@@ -43,10 +44,27 @@
       <div class="instruction"><p id="hint" role="status" aria-live="polite">Build your coastal defenses before the attack begins.</p></div>
       <div class="touch-controls" aria-label="Game controls">
         <div class="tools" role="group" aria-label="Construction tools">
-          <button type="button" id="wall" class="tool selected" aria-pressed="true"><span class="tool-icon wall-icon" aria-hidden="true"></span><span>Wall</span></button>
-          <button type="button" id="cannon" class="tool" aria-pressed="false"><span class="tool-icon cannon-icon" aria-hidden="true"></span><span>Cannon</span></button>
-          <button type="button" id="repair" class="tool" aria-pressed="false"><span class="tool-icon repair-icon" aria-hidden="true">✚</span><span>Repair</span></button>
-          <button type="button" id="rotate" class="tool" aria-label="Rotate current wall piece"><span class="tool-icon rotate-icon" aria-hidden="true">↻</span><span>Rotate</span></button>
+          <button type="button" id="wall" class="tool selected" aria-pressed="true" aria-label="Wall, 10 to 30 gold">
+            <span class="tool-icon wall-icon" aria-hidden="true"></span><span class="tool-info"><span>Wall</span><small class="tool-cost">10–30g</small></span>
+          </button>
+          <button type="button" id="cannon" class="tool" aria-pressed="false" aria-label="Cannon, 55 gold">
+            <span class="tool-icon cannon-icon" aria-hidden="true"></span><span class="tool-info"><span>Cannon</span><small class="tool-cost">55g</small></span>
+          </button>
+          <button type="button" id="tower" class="tool" aria-pressed="false" aria-label="Archer tower, 40 gold">
+            <span class="tool-icon tower-icon" aria-hidden="true"></span><span class="tool-info"><span>Tower</span><small class="tool-cost">40g</small></span>
+          </button>
+          <button type="button" id="repair" class="tool" aria-pressed="false" aria-label="Repair, 10 gold or 20 for fort">
+            <span class="tool-icon repair-icon" aria-hidden="true">✚</span><span class="tool-info"><span>Repair</span><small class="tool-cost">10/20g</small></span>
+          </button>
+          <button type="button" id="piece" class="tool edit-tool" aria-label="Change wall piece shape, pair">
+            <span class="tool-icon piece-icon" aria-hidden="true">▦</span><span class="tool-info"><span data-label>Pair</span><small>Piece</small></span>
+          </button>
+          <button type="button" id="rotate" class="tool edit-tool" aria-label="Rotate current wall piece">
+            <span class="tool-icon rotate-icon" aria-hidden="true">↻</span><span class="tool-info"><span>Rotate</span></span>
+          </button>
+          <button type="button" id="undo" class="tool edit-tool" aria-label="Undo last construction action" disabled>
+            <span class="tool-icon undo-icon" aria-hidden="true">↶</span><span class="tool-info"><span>Undo</span></span>
+          </button>
         </div>
         <div class="actions" role="group" aria-label="Battle actions">
           <button type="button" id="restart" class="secondary">Restart</button>
@@ -56,7 +74,7 @@
     </footer>
   </main>
   <noscript><p class="no-js">Enable JavaScript to play Retro Siege.</p></noscript>
-  <script type="module" src="./src/platform.js"></script>
-  <script type="module" src="./src/game.js"></script>
+  <script type="module" src="./src/platform.js?v=0.2.0"></script>
+  <script type="module" src="./src/game.js?v=0.2.0"></script>
 </body>
 </html>

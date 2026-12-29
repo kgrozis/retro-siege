@@ -20,6 +20,6 @@ fit();
 // Registration is nonblocking: the game also runs when service workers are disabled.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline cache is unavailable.', error));
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => console.warn('Offline cache is unavailable.', error));
   }, { once: true });
 }

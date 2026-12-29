@@ -23,6 +23,52 @@ Overhead coastal arcade action with original pixel-inspired art, a strong readab
 - First-time players receive short actionable instructions at the relevant phase.
 - No mandatory account login, external game service, keyboard, mouse, or sound.
 
+## v0.2 essentials — Land Invasion
+
+The initial prototype already supports simple naval attackers and landings. This milestone expands them into distinct tactical threats and makes building choices more deliberate. The short prepare/assault/rebuild loop remains unchanged.
+
+### Fleet and land forces
+
+- Fleet variety is meaningful, not only cosmetic. Distinct classes expose different combinations of durability, speed, engagement behavior, firepower and landing capability.
+- Landing craft become a tactical priority because they introduce multiple infantry roles. Different infantry silhouettes/behavior should make their threat clear even on a phone, with at least one role focused on breaching defenses and another distinct threat.
+- Ships and landed units cannot attack after destruction. All enemies respect pause, wave transitions and valid targeting.
+- Cannons remain the primary anti-ship artillery; the new archer tower is a dedicated land-defense option. Its role, placement price, range and attack feedback must be legible and should create a useful alternative to buying another cannon.
+- Touch target selection and automatic defense behavior remain consistent across a mixed land and sea assault.
+
+### Construction controls
+
+- Wall building offers selectable piece geometry and explicit rotation. The footprint preview reflects the current piece/orientation, including all affected cells.
+- Place only on in-map legal inland plots. Sea, blocked fortress cells, overlap, invalid footprints and insufficient gold are rejected atomically, with no gold lost or partial build left behind.
+- Preview distinguishes invalid from valid placement with more than color alone where practical.
+- Undo reverses the last eligible construction action of the current planning phase and accurately restores its budget. It cannot remove historical structures or revert combat damage. Undo and construction controls are disabled outside their valid phase or while paused.
+- Tool selection, prices, rotation and undo are accessible without a keyboard. Reuse concise in-context instructions rather than adding a lengthy tutorial to this milestone.
+
+### Scope limits
+
+Release essentials are the fleet/infantry variety, archer defense and construction tools above. Audio/music, difficulty settings, battle reports, boss encounters, advanced economy, and campaign progression are deferred. ### Agreed implementation contract (pending integration verification)
+
+| Threat | First wave | Intended tactical identity |
+|---|---:|---|
+| Scout | 1 | Light naval raider |
+| Landing craft | 2 (guaranteed) | Fast, armored transport arrives close behind its escort; carries two close-range melee raiders and one ranged archer |
+| Frigate | 3 | Targets defensive guns |
+| Bombard vessel | 4 | Long-range area damage |
+| Raider | 2 | Close-range melee; attacks obstructing defenses |
+| Archer | 2 | Ranged infantry; stops at attack range to fire |
+
+Enemy projectiles are obstructed by defensive structures. New archer towers automatically engage only in-range infantry. Cannons retain v0.1 touch-focused and automatic targeting behavior. Timers remain 36 seconds to prepare and 48 seconds to defend.
+
+| Control | Behavior and cost |
+|---|---|
+| Wall / Piece | Cycle Pair (20 gold, horizontal/vertical), Corner (30 gold, four orientations), Single (10 gold, no rotation) |
+| Rotate | Change current wall orientation; disabled for single pieces |
+| Cannon | 55 gold |
+| Archer tower | 40 gold; automatic in-range land defense |
+| Repair | 10 gold per structure repair, 20 for fortress repair |
+| Undo | Reverse the most recent successful planning placement or repair and restore that action's exact cost and state; reset history at phase boundary |
+
+Preview shows the complete footprint: valid gold/teal, invalid red with reason and price. Touch drag/release supports deliberate placement. Validation and undo must stay atomic. Control IDs agreed between gameplay and platform: `wall`, `piece`, `rotate`, `cannon`, `tower`, `repair`, `undo`; existing ready/pause/restart retained. All UI contracts are design intent until tested against integrated code.
+
 ## Longer-term design
 
 | System | Direction |

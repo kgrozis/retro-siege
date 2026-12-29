@@ -1,6 +1,6 @@
 # Issue-ready Backlog
 
-Priority: **P0** = first-release blocker; **P1** = important next improvement; **P2** = later enhancement. These are proposed GitHub issues, not live issue records. The chief of staff must add links and evidence after the repository exists. If a capability is already present in the initial prototype, convert its issue to an independent validation task or close it with proof.
+Priority: **P0** = first-release blocker; **P1** = important next improvement; **P2** = later enhancement. Linked issues are tracked in GitHub; unlinked items are candidate tasks. The chief of staff records evidence and reconciles statuses after integration. If a capability is already present in the initial prototype, convert its issue to an independent validation task or close it with proof.
 
 ## v0.1 — Ship a playable mobile foundation
 
@@ -17,19 +17,28 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | P1 | Validate PWA behavior | Platform & QA | Home screen icon launches; versioned cache updates correctly; offline behavior and limitations documented; iOS physical evidence |
 | P2 | Original audio feedback | Audio & Cinematics | Original effects for build, shot and hit; mute and user-gesture audio; no critical sound-only cues |
 
-## v0.2 — Land Invasion
+## v0.2 — Land Invasion: current essential sprint
 
-| Priority | Issue title | Owner | Acceptance criteria |
+| Priority | Issue / title | Owner | Acceptance criteria |
 |---|---|---|---|
-| P0 | Introduce one landing-craft class | Enemy AI | Clear spawn, movement, landing prompt and destruction; deterministic state transition from afloat to landed |
-| P0 | Add landed infantry threats | Enemy AI + Gameplay | Troops target valid defense/keep, respect boundaries and pause, take damage, cannot act after defeat |
-| P0 | Add defensive anti-infantry option | Construction + Gameplay | At least one tower/weapon counters troops; understandable range and resource tradeoff; placement validated |
-| P0 | Extend touch targeting for mixed threats | Gameplay + Graphics | Tap or select ships and troops reliably at iPhone size; visual target state avoids ambiguous feedback |
-| P0 | Independent land/sea regression pass | Independent QA | Existing construction and naval gameplay remains intact; landing attacks, defense and restart verified |
-| P1 | Original ship and infantry visuals | Graphics | Friendly/enemy and landed/afloat states readable; original assets only; damage visible |
-| P1 | Balance mixed naval and land waves | Campaign | Difficulty ramps without unavoidable first-wave loss; varied enemy combination requires defensive choices |
-| P1 | Add anti-invasion tutorials and cues | Gameplay + Audio | In-context instructions teach landing threat and counter; critical cues are visible without sound |
-| P2 | Evaluate game-engine migration | Platform + Gameplay | Compare proven Canvas prototype against Phaser/TypeScript/Vite for maintainability, mobile performance, testability and migration cost; propose decision rather than automatically rewrite |
+| P0 | [#5 — Defensive towers and enemy variety](https://github.com/kgrozis/retro-siege/issues/5): fleet variety | Enemy AI + Gameplay + Graphics | Distinct ship classes differ in stats and behavior, readable original silhouettes and clear selection; landing ships preserve amphibious role; defeated ships cannot attack |
+| P0 | [#7 — Landing craft and infantry invasion](https://github.com/kgrozis/retro-siege/issues/7): expand infantry roles | Enemy AI + Gameplay + Graphics | Landed units have distinct tactical roles and visible cues; craft land predictably; units threaten correct defenses/fort, respect phase and pause, and stop acting when defeated |
+| P0 | [#5 — Defensive towers and enemy variety](https://github.com/kgrozis/retro-siege/issues/5): anti-infantry archer tower | Construction + Gameplay | Place a tower on valid ground; price and targeting role visible; effective against land units, balanced by range or other tradeoff; attacks respect pause/cooldown; unavailable in combat |
+| P0 | [#10 — Touch construction and undo](https://github.com/kgrozis/retro-siege/issues/10) | Construction + Platform | Select wall shape/orientation without keyboard; preview valid/invalid complete footprint; reject sea, fort, overlap, insufficient gold and off-grid without mutation; undo the latest eligible construction action during current build and refund accurately; rotation and undo disabled where invalid |
+| P0 | [#9 — v0.2 release integration and QA](https://github.com/kgrozis/retro-siege/issues/9) | Independent QA + Platform | Touch-select/build/rotate/undo; target varied fleets and infantry; see archer tower engage; verify existing pause/resume, wave transitions, defeat/restart and narrow landscape; run automated tests/build, review version/cache and verify live Pages |
+| P0 | [#1 — iPhone Safari touch acceptance](https://github.com/kgrozis/retro-siege/issues/1), [#2 — iPad Safari touch acceptance](https://github.com/kgrozis/retro-siege/issues/2) | Independent QA | Product owner reports v0.1 was played and good, but device and iOS version were not supplied. Capture device/model, orientation, touch controls and actual iOS behavior on v0.2. Do not infer iPhone/iPad evidence from an unspecified playtest. |
+
+### Deferred after v0.2 essentials
+
+| Priority | Issue / enhancement | Owner | Future acceptance criteria |
+|---|---|---|---|
+| P1 | [#8 — Wave difficulty and resource balance](https://github.com/kgrozis/retro-siege/issues/8) | Campaign + AI | Difficulty/balance settings and deeper tuning offer appropriate challenge without unavoidable early loss |
+| P1 | [#3 — First-session tutorial and touch feedback](https://github.com/kgrozis/retro-siege/issues/3) | Gameplay + Graphics | Expanded in-context tutorial (essential new control/role cues remain part of current sprint) |
+| P1 | [#4 — PWA lifecycle and offline verification](https://github.com/kgrozis/retro-siege/issues/4) | Platform + QA | Validate home-screen mode, update lifecycle and offline behavior on physical iOS |
+| P2 | Audio feedback and soundtrack | Audio & Cinematics | Original audio, mute and user-gesture initialization; no critical sound-only cues |
+| P2 | Battle reports and statistics | Campaign + Gameplay | Summarize threats defeated and damage; give player actionable insights |
+| P2 | Boss encounters | Enemy AI + Campaign | Distinct original encounter with readable counterplay |
+| P2 | Evaluate game-engine migration | Platform + Gameplay | Compare proven Canvas prototype against Phaser/TypeScript/Vite; decide based on performance, testability and migration cost |
 
 ## Issue template
 
@@ -40,7 +49,7 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 - **Verification procedure and evidence:**
 - **Definition of done:** implementation integrated, evidence attached, status reconciled; QA disposition reported for release gates.
 
-## GitHub work items created during bootstrap
+## GitHub work items
 
 | Issue | Priority |
 |---|---|
@@ -52,3 +61,5 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | [#6 — GitHub Pages production deployment (completed)](https://github.com/kgrozis/retro-siege/issues/6) | P0 |
 | [#7 — Landing craft and infantry invasion](https://github.com/kgrozis/retro-siege/issues/7) | v0.2 — first rudimentary implementation is present; expand and validate |
 | [#8 — Wave difficulty and resource balance](https://github.com/kgrozis/retro-siege/issues/8) | P1 |
+| [#9 — v0.2 release integration and QA](https://github.com/kgrozis/retro-siege/issues/9) | P0 |
+| [#10 — Touch construction and undo](https://github.com/kgrozis/retro-siege/issues/10) | P0 |

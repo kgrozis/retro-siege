@@ -1,4 +1,61 @@
-# Release Checklist — v0.1
+# Release Checklist — v0.2 Land Invasion
+
+**Candidate status:** Integrated P0 release candidate. Automated and source review evidence recorded; live Pages and physical iOS acceptance pending. The v0.1 hosted prototype and positive product owner playtest are established baseline evidence, not substitutes for v0.2 regression or physical Safari acceptance.
+
+Work tracked by [#5 Defensive towers / fleet variety](https://github.com/kgrozis/retro-siege/issues/5), [#7 Land invasion](https://github.com/kgrozis/retro-siege/issues/7), [#10 Touch construction and undo](https://github.com/kgrozis/retro-siege/issues/10), and [#9 Release integration and QA](https://github.com/kgrozis/retro-siege/issues/9).
+
+## Essential gameplay review
+
+- [x] Scout, landing craft, frigate and bombard vessel have distinct readable behavior; waves 1–4 introduce them as specified.
+- [x] Wave 2 includes a landing craft that can carry two melee raiders and a ranged archer; each has distinct behavior and a readable visual role.
+- [x] Infantry and ships attack valid targets, respect obstruction/pause, cannot act after destruction, and have understandable attack/damage feedback.
+- [x] Archer tower costs 40 gold, validates terrain/occupancy/budget, attacks in-range infantry only and provides visible feedback.
+- [x] Cannons retain targeting and automatic combat behavior; mixed land/sea targets remain touch-selectable.
+- [x] Existing 36-second planning / 48-second battle flow, wave advance, scoring, damage, pause/resume, defeat and restart regressions pass.
+
+## Essential construction review
+
+- [x] Explicit piece control cycles Pair (20g) → Corner (30g) → Single (10g); price stays consistent with actual deduction.
+- [x] Pair rotates between horizontal and vertical; corner rotates through four valid orientations; single does not rotate.
+- [ ] Preview reflects the complete footprint/orientation and makes valid/invalid outcomes and reasons visible.
+- [x] Invalid sea, fortress, off-grid, occupied, insufficient-budget or partially invalid footprint commits do not mutate state, spend gold or create undo entries.
+- [x] Undo reverses exactly the latest successful planning build or repair, restores the original affected state and refunds the action's exact cost.
+- [x] Undo history resets at the phase boundary; no reversal of historical or combat-damaged structures. Undo/rotation/build buttons are correctly guarded against invalid phase, pause or empty history.
+- [x] Touch selection, drag/preview/release and ordinary tap controls work without a keyboard; cost/role cues remain readable.
+
+## Mobile UI / regression
+
+- [ ] All essential controls remain accessible in representative small landscape and tablet dimensions; touch buttons meet 44 CSS px target size where feasible.
+- [ ] No control overlap, inaccessible canvas, safe-area collision or accidental scrolling during gameplay.
+- [ ] Rotation, pause/resume and interrupted gameplay preserve coherent state.
+- [ ] Actual iPhone Safari coverage recorded (model, iOS version, orientation, result): [#1](https://github.com/kgrozis/retro-siege/issues/1).
+- [ ] Actual iPad Safari coverage recorded (model, iPadOS version, orientation, result): [#2](https://github.com/kgrozis/retro-siege/issues/2).
+- [x] Distinguish test doubles, browser/emulation, actual physical devices and product owner feedback. Do not infer device evidence from unspecified feedback.
+
+## Integration / deployment
+
+- [x] Automated tests and production build pass (`npm test`: 17/17 Node tests, static verification and input smoke; `npm run build`: pass).
+- [x] Static version labels, package/build metadata, cache and asset paths agree; five simulated service-worker lifecycle tests passed. Actual browser update / installed PWA remains pending.
+- [x] No protected existing-game assets introduced; no sensitive files/secrets included.
+- [ ] CI succeeds on candidate commit; Pages deploys and actual HTTPS URL loads v0.2 assets and gameplay.
+- [ ] More extensive offline/PWA tests and device-specific acceptance remain explicitly pending if not available.
+
+## Independent QA disposition
+
+| Test environment | Result | Evidence |
+|---|---|---|
+| Integrated local tests and build | PASS | 17/17 Node tests (12 gameplay, 5 service-worker); static and scaled touch smoke passed; production build passed. |
+| Mixed threat and construction regression | PASS (model and simulated input) | Independent review, 12 seeded comparison runs with both landing and priority-fire counterplay, touch smoke at two scaled canvas sizes |
+| Browser / representative mobile viewport | Pending | — |
+| Physical iPhone Safari | Unverified | — |
+| Physical iPad Safari | Unverified | — |
+| v0.2 live Pages | Pending | — |
+
+**Release decision:** Independent model and simulated-input review recommends prototype deployment subject to complete integrated checks and live Pages verification. Chief of staff records verified results and distinguishes hosted prototype delivery from full physical-device acceptance. Audio, difficulty settings, battle reports and bosses are deferred and not required for this release.
+
+---
+
+# Historical Release Checklist — v0.1
 
 The chief of staff updates this checklist with links/evidence. Independent QA must review the integrated candidate. Unchecked items are not assumed to have failed; they are unverified or pending.
 

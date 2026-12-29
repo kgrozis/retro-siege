@@ -41,49 +41,58 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 .control-deck{display:grid;grid-template-columns:1fr;gap:8px}
 .instruction{min-width:0;line-height:1.2}
 #hint{margin:0;text-align:center;font-size:clamp(.72rem,1.6vw,.9rem);color:#c1c8b7;overflow-wrap:anywhere}
-.touch-controls{display:flex;justify-content:space-between;gap:12px;align-items:stretch}
+.touch-controls{display:flex;justify-content:space-between;gap:12px;align-items:stretch;min-width:0}
 .tools,.actions{display:flex;gap:8px}
-.tools{flex:1}
+.tools{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .actions{justify-content:end}
 .tool,.primary,.secondary{min-height:52px;border:1px solid #526664;border-radius:4px;background:linear-gradient(180deg,#324c4b,#203437);box-shadow:0 3px 0 #080e14;padding:7px 15px;font-size:.86rem;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
-.tool{flex:1;min-width:80px}
+.tool{min-width:0;padding:5px 6px;gap:5px;min-height:54px}.tool-info{display:flex;min-width:0;flex-direction:column;align-items:flex-start;line-height:1.15;gap:3px}.tool-info small{font-size:.65rem;color:var(--muted);font-weight:normal}.tool-info .tool-cost{color:var(--gold)}.edit-tool{background:linear-gradient(180deg,#283f44,#1c3036)}
 .tool.selected,.tool[aria-pressed="true"]{background:linear-gradient(180deg,#776040,#4a4130);border-color:#edc477;color:#fff2cf;box-shadow:0 3px 0 #573d25}
 .tool-icon{display:inline-block;position:relative;width:20px;height:20px;flex-shrink:0;color:inherit;line-height:20px;text-align:center;font-size:1.25rem}
 .wall-icon{width:20px;height:16px;background:repeating-linear-gradient(0deg,#a8a596 0 5px,#555b52 5px 6px);border:2px solid #c1b9a3;border-top:0;clip-path:polygon(0 0,26% 0,26% 25%,40% 25%,40% 0,66% 0,66% 25%,79% 25%,79% 0,100% 0,100% 100%,0 100%)}
 .cannon-icon:before{content:"";position:absolute;background:#a9b8b1;border:1px solid #19262b;width:17px;height:7px;left:3px;top:3px;transform:rotate(-20deg);border-radius:1px}
 .cannon-icon:after{content:"";position:absolute;background:#8c7855;border:2px solid #b9ab91;border-radius:50%;width:9px;height:9px;left:3px;top:9px}
+.tower-icon:before{content:"";position:absolute;inset:4px 2px 1px;background:linear-gradient(90deg,#b7ada0 0 22%,#777b70 22% 75%,#9f9689 75%);clip-path:polygon(0 0,25% 0,25% 22%,40% 22%,40% 0,65% 0,65% 22%,80% 22%,80% 0,100% 0,100% 100%,0 100%)}
+.tower-icon:after{content:"";position:absolute;width:7px;height:2px;top:10px;left:10px;background:#d5bb72;transform:rotate(-30deg);box-shadow:3px -2px 0 #d5bb72}
+.piece-icon,.undo-icon{color:#b3ced4}
 .repair-icon{color:#acd1a0}
 .rotate-icon{color:#b3ced4}
 .primary{min-width:136px;background:linear-gradient(180deg,#d6a85c,#a46c2f);color:#172321;border-color:#f2d08c;box-shadow:0 3px 0 #704923;font-weight:900}
 .primary span{font-size:.78rem}
 .secondary{background:#1d2e33;font-size:.75rem}
 .no-js{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink)}
-@media(max-width:900px){
+@media(max-width:1000px){
   .game-shell{gap:8px;padding-left:max(9px,env(safe-area-inset-left));padding-right:max(9px,env(safe-area-inset-right))}
   .command-bar{gap:10px;padding:7px 9px}
   .phase-panel{padding-left:10px;gap:6px}
   .stats{gap:clamp(8px,2vw,18px)}
-  .tool,.primary,.secondary{padding:6px 11px}
-  .tool{min-width:64px}
+  .tools,.touch-controls,.actions{gap:5px}
+  .tool{min-width:0;padding:4px 2px;gap:2px;font-size:.75rem;flex-direction:column}
+  .tool-info{align-items:center;gap:2px}
+  .tool-info small{font-size:.61rem}
+  .primary,.secondary{padding:6px 10px}
+  .primary{min-width:100px}
 }
 @media(orientation:landscape) and (max-height:560px){
   .game-shell{grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}
-  .command-bar{height:44px;padding:2px 7px;gap:8px}
+  .command-bar{min-height:44px;padding:2px 7px;gap:8px}
   .brand-title{font-size:1rem}
-  .brand .version{display:none}
+  .brand{gap:1px}.brand .version{display:block;font-size:.58rem;line-height:1}
   .phase-panel{padding-left:8px;gap:5px}
   .phase-panel strong,.timer{font-size:.75rem}
   .stat dt{font-size:.58rem}
   .stat dd{font-size:.78rem;margin:0}
-  .icon-button{min-width:44px;min-height:38px}
+  .icon-button{min-width:44px;min-height:44px;font-size:.9rem}
   .control-deck{gap:3px}
   #hint{font-size:.68rem}
-  .tool,.primary,.secondary{min-height:44px;padding:4px 9px;font-size:.73rem}
-  .primary{min-width:112px}
+  .tool,.primary,.secondary{min-height:44px;padding:4px 6px;font-size:.73rem}
+  .tool-info{gap:0}
+  .tool-icon{width:17px;height:17px;line-height:17px;font-size:1.1rem}
+  .primary{min-width:88px}
   .tools,.actions,.touch-controls{gap:5px}
   .battlefield-frame{padding:2px}
 }
-@media(orientation:portrait) and (max-width:620px){
+@media(orientation:portrait) and (max-width:720px){
   .game-shell{grid-template-rows:auto minmax(0,1fr) auto;gap:9px}
   .command-bar{flex-wrap:wrap;padding:7px;gap:7px;justify-content:space-between}
   .brand{flex:1}
@@ -93,34 +102,45 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
   .orientation{display:block}
   .control-deck{gap:8px}
   .touch-controls{flex-direction:column}
+  .tools{grid-template-columns:repeat(4,minmax(0,1fr))}
   .tools,.actions{gap:6px}
-  .tool{flex-direction:column;min-width:0;min-height:54px;font-size:.69rem;padding:5px 2px;gap:3px}
+  .tool{flex-direction:column;min-width:44px;min-height:56px;font-size:.75rem;padding:5px 2px;gap:3px}
+  #undo{grid-column:span 2}
   .actions .primary{flex:1}
   .actions .secondary{min-width:85px}
 }
-@media(orientation:landscape) and (max-width:690px){
+@media(orientation:landscape) and (max-width:800px){
   .stats{gap:5px}
   .stat.best{display:none}
   .brand-title{font-size:.85rem}
-  .tool{min-width:0;gap:4px}
-  .tool-icon{transform:scale(.8)}
-  .primary{min-width:82px}
-  .secondary{font-size:.65rem}
+  .tool{gap:1px}
+  .tool-icon{transform:scale(.85)}
+  .secondary{font-size:.68rem}
 }
-@media(prefers-reduced-motion:reduce){button:active{transform:none}}
-/* Wide phones benefit from a thumb-accessible side deck: keep the battlefield
-   taller rather than reserving its scarce vertical pixels for a second footer. */
-@media(orientation:landscape) and (max-height:500px) and (min-width:720px){
-  .game-shell{grid-template-columns:minmax(0,1fr) minmax(142px,19vw);grid-template-rows:auto minmax(0,1fr);column-gap:8px}
+/* Short, wide phone screens put the seven construction controls (and battle
+   actions) in a thumb-friendly side deck, preserving battlefield height.
+   The deck may scroll on very short dynamic Safari viewports; the canvas never does. */
+@media(orientation:landscape) and (max-height:500px) and (min-width:500px){
+  .game-shell{grid-template-columns:minmax(0,1fr) minmax(154px,20vw);grid-template-rows:auto minmax(0,1fr);column-gap:8px}
   .command-bar{grid-column:1/-1}
   .battle-area{grid-column:1;grid-row:2}
-  .control-deck{grid-column:2;grid-row:2;grid-template-rows:auto minmax(0,1fr);gap:7px}
-  .instruction{padding:4px 2px;min-height:36px}
-  #hint{text-align:left;font-size:.68rem;line-height:1.28}
-  .touch-controls{flex-direction:column;justify-content:space-between;gap:6px}
-  .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:start;flex:0}
-  .tool{min-width:0;padding:3px 2px;flex-direction:column;gap:1px;font-size:.67rem}
-  .tool-icon{transform:scale(.84)}
-  .actions{flex-direction:column;gap:6px}
-  .primary,.secondary{min-width:0}
+  .control-deck{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:4px}
+  .instruction{padding:3px 2px;flex:0 0 auto}
+  #hint{text-align:left;font-size:.67rem;line-height:1.25}
+  .touch-controls{flex-direction:column;justify-content:space-between;gap:6px;flex:1 0 auto}
+  .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start;flex:0}
+  .tool{min-width:44px;min-height:46px;padding:2px 1px;flex-direction:column;gap:1px;font-size:.67rem}
+  .tool-info{align-items:center;gap:1px}
+  .tool-info small{font-size:.58rem}
+  .tool-icon{transform:scale(.83);height:16px;line-height:16px}
+  #undo{grid-column:span 3}
+  .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:5px}
+  .primary,.secondary{min-width:44px;padding:4px 2px;font-size:.68rem}
 }
+@media(orientation:landscape) and (max-height:300px){
+  .command-bar{gap:5px}
+  .phase-panel{padding-left:5px}
+  .stat.best{display:none}
+  .game-shell{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
