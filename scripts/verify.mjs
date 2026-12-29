@@ -5,11 +5,19 @@ import { spawnSync } from 'node:child_process';
 const root = resolve(import.meta.dirname, '..');
 const at = path => resolve(root,path);
 const html = await readFile(at('index.html'),'utf8');
-for (const id of ['battlefield','wall','cannon','repair','rotate','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
+const pkg = JSON.parse(await readFile(at('package.json'),'utf8'));
+const version = pkg.version;
+const base = 'https://example.test/retro-siege/';
+const localPath = ref => new URL(ref,base).pathname.slice(new URL(base).pathname.length);
+assert.ok(html.includes(`name="retro-siege-release" content="${version}"`), 'HTML release marker must match package.');
+assert.ok(html.includes(`>v${version.split('.').slice(0,2).join('.')}</span>`), 'Visible release version must match package.');
+for (const id of ['battlefield','wall','cannon','repair','tower','piece','undo','rotate','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
   assert.ok(new RegExp(`id=["']${id}["']`).test(html), `Missing #${id}`);
 }
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
 assert.ok(references.every(ref => ref.startsWith('./')), 'HTML asset URLs must be relative for project Pages hosting.');
+for(const ref of references) assert.equal(new URL(ref,base).searchParams.get('v'),version,`Unversioned HTML asset: ${ref}`);
+assert.ok(/id="piece"[\s\S]*?data-label/.test(html),'Missing wall-piece label contract.');
 const styles = await readFile(at('styles.css'),'utf8');
 assert.ok(html.includes('viewport-fit=cover'), 'Missing iOS safe-area viewport behavior.');
 assert.ok(styles.includes('safe-area-inset-left') && styles.includes('100dvh') && styles.includes('touch-action:none'), 'Missing mobile layout or canvas touch protections.');
@@ -19,13 +27,17 @@ assert.equal(manifest.scope,'./','Scope must stay project-relative on GitHub Pag
 assert.equal(manifest.display,'standalone');
 references.push(...manifest.icons.map(icon=>icon.src));
 for (const icon of manifest.icons) {
-  const png = await readFile(at(icon.src));
+  assert.equal(new URL(icon.src,base).searchParams.get('v'),version,'Unversioned manifest icon.');
+  const png = await readFile(at(localPath(icon.src)));
   assert.equal(png.subarray(1,4).toString(),'PNG');
   assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,icon.sizes,`Wrong icon dimensions: ${icon.src}`);
 }
 const sw = await readFile(at('sw.js'),'utf8');
+assert.ok(sw.includes(`const RELEASE = '${version}'`) && sw.includes(`retro-siege-v${version}`),'Service worker version must match package.');
+assert.ok(!/self\.skipWaiting\s*\(/.test(sw), 'Service worker must keep in-flight client release pinned.');
+for(const ref of references) assert.ok(sw.includes(`'./${localPath(ref)}'`), `Missing precached asset: ${ref}`);
 references.push(...[...sw.matchAll(/['"](\.\/[^'"]*?\.(?:html|css|js|png|svg|webmanifest))['"]/g)].map(m=>m[1]));
-for (const reference of new Set(references)) assert.ok((await stat(at(reference))).isFile(), `Broken path: ${reference}`);
+for (const reference of new Set(references)) assert.ok((await stat(at(localPath(reference)))).isFile(), `Broken path: ${reference}`);
 async function checkJs(dir) {
   for (const item of await readdir(dir,{withFileTypes:true})) {
     const path = resolve(dir,item.name);

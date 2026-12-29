@@ -96,4 +96,4 @@ After a successful HTTPS deployment, open the verified Pages URL in Safari, rota
 - [Agent instructions](AGENTS.md): engineering workflow and team responsibilities
 - [Changelog](CHANGELOG.md): release history
 
-**Status:** v0.1 initial prototype is integrated; live deployment verified; physical iOS verification remains required. See the development status document for verified results. A configured deployment pipeline does not mean the game is live; the chief of staff records the actual deployment URL only after verification.
+**Status:** v0.1 prototype is live and the product owner reported a positive playtest. v0.2 Land Invasion is in development, focused on varied fleets and infantry, archer towers, and improved wall construction controls. Physical iPhone/iPad Safari acceptance remains unverified; the playtest did not specify a device. See the development status document for verified results. The live link above remains the last verified deployed release until the v0.2 deployment is confirmed.

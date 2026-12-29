@@ -7,6 +7,9 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
 const elements = new Map();
 const contexts = [];
+const children = new Map();
+// Simulate a downscaled, offset phone canvas rather than a 1:1 desktop surface.
+const viewport = {left:22,top:52,width:480,height:270};
 function makeElement(id) {
   const handlers = new Map();
   const attrs = new Map();
@@ -20,7 +23,8 @@ function makeElement(id) {
     },
     setAttribute:(k,v)=>attrs.set(k,String(v)), getAttribute:k=>attrs.get(k)??null,
     removeAttribute:k=>attrs.delete(k), focus(){}, blur(){}, appendChild(){}, remove(){},
-    getBoundingClientRect:()=>({x:0,y:0,left:0,top:0,right:960,bottom:540,width:960,height:540}),
+    querySelector:selector=>{const key=id+':'+selector;if(!children.has(key))children.set(key,{textContent:'',style:{},dataset:{},setAttribute(){}});return children.get(key);},
+    getBoundingClientRect:()=>({x:viewport.left,y:viewport.top,...viewport,right:viewport.left+viewport.width,bottom:viewport.top+viewport.height}),
     setPointerCapture(){},releasePointerCapture(){},hasPointerCapture(){return true;},
     addEventListener:(type,fn)=>{let list=handlers.get(type);if(!list)handlers.set(type,list=[]);list.push(fn);},
     removeEventListener:(type,fn)=>{handlers.set(type,(handlers.get(type)||[]).filter(x=>x!==fn));},
@@ -54,14 +58,20 @@ const sandbox={
   setTimeout:fn=>++id, clearTimeout(){},setInterval:fn=>++id,clearInterval(){},
   addEventListener:win.addEventListener,removeEventListener:win.removeEventListener, 
   ResizeObserver: class{observe(){}disconnect(){}},
-  Math, Date, Float32Array, Uint8ClampedArray,
+  Math:Object.assign(Object.create(Math),{random:()=>.35}), Date, Float32Array, Uint8ClampedArray,
 };
 sandbox.window=sandbox; sandbox.self=sandbox; sandbox.globalThis=sandbox;
 vm.createContext(sandbox);
 vm.runInContext(source.replace(/^export /gm, ''),sandbox,{filename:'src/game.js'});
 doc.dispatchEvent({type:'DOMContentLoaded'});
 function tick(seconds=1){const steps=Math.round(seconds*60);for(let i=0;i<steps;i++){now+=1000/60;const next=scheduled;scheduled=new Map();for(const fn of next.values())fn(now);}}
-function point(x,y){const b=el('battlefield');for(const type of ['pointerdown','pointerup'])b.dispatchEvent({type,clientX:x,clientY:y,pointerId:1,pointerType:'touch',button:0,buttons:type==='pointerdown'?1:0,isPrimary:true});}
+function touch(type,x,y,id=1){
+  el('battlefield').dispatchEvent({type,clientX:viewport.left+x*viewport.width/960,
+    clientY:viewport.top+y*viewport.height/540,pointerId:id,pointerType:'touch',
+    button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,isPrimary:id===1});
+}
+function point(x,y){touch('pointerdown',x,y);touch('pointerup',x,y);}
+function drag(x1,y1,x2,y2){touch('pointerdown',x1,y1);touch('pointermove',x2,y2);touch('pointerup',x2,y2);}
 function hud(){return Object.fromEntries(['phase','wallet','score','fort','hint','wave','timer','highscore'].map(k=>[k,el(k).textContent]));}
 tick(.2);
 assert(contexts.length>0,'A canvas context initialized');
@@ -100,3 +110,53 @@ tick(48);
 assert.ok(hud().wave!=='1' || hud().phase==='GAME OVER', 'Combat advances wave or ends game');
 el('restart').click(); assert.equal(hud().phase,'READY');assert.equal(hud().wallet,'180');assert.equal(hud().fort,'100%');
 console.log('✓ Simulated touch placement/rotation/rejection, gold, pause, combat, visibility and restart verified');
+
+// v0.2 regression: use a second viewport geometry to check actual pointer mapping
+// after rotation/resizing. Verify the new controls, invalid placement, and undo.
+viewport.left=8; viewport.top=84; viewport.width=336; viewport.height=189;
+el('ready').click();
+assert.equal(hud().phase,'BUILD');
+const startingGold=Number(hud().wallet);
+assert.equal(el('undo').disabled,true,'Undo starts disabled on a fresh build');
+touch('pointerdown',315,105); touch('pointermove',345,135); touch('pointercancel',345,135);
+assert.equal(Number(hud().wallet),startingGold,'Cancelled drag does not spend gold');
+drag(315,105,315,105);
+assert.equal(Number(hud().wallet),startingGold-20,'Wall placed at reduced touch scale');
+assert.equal(el('undo').disabled,false,'Undo becomes available after valid action');
+point(900,150);
+assert.equal(Number(hud().wallet),startingGold-20,'Denied placement does not charge or invalidate previous undo');
+el('undo').click();
+assert.equal(Number(hud().wallet),startingGold,'Undo refunds the most recent valid construction');
+assert.equal(el('undo').disabled,true,'Undo history exhausted');
+el('piece').click();
+assert.equal(el('rotate').disabled,false,'Corner shape is rotatable');
+el('rotate').click();
+point(315,105);
+assert.equal(Number(hud().wallet),startingGold-30,'Corner wall piece costs 30 gold');
+el('undo').click();
+assert.equal(Number(hud().wallet),startingGold,'Undo refunds all corner cells');
+el('piece').click();
+assert.equal(el('rotate').disabled,true,'Single tile does not need orientation');
+point(315,105);
+assert.equal(Number(hud().wallet),startingGold-10,'Single wall costs 10 gold');
+el('undo').click();
+el('piece').click();
+assert.equal(el('rotate').disabled,false,'Pair restored');
+el('tower').click();
+point(375,225);
+const towerSpent=startingGold-Number(hud().wallet);
+assert.equal(towerSpent,40,'Archer tower is constructed by touch for 40 gold');
+point(375,225);
+assert.equal(Number(hud().wallet),startingGold-towerSpent,'Overlap rejected without charging');
+el('undo').click();
+assert.equal(Number(hud().wallet),startingGold,'Undo removes tower and refunds gold');
+point(375,225);
+assert.equal(Number(hud().wallet),startingGold-towerSpent,'Tower can be rebuilt on the freed tile');
+el('ready').click();
+assert.equal(hud().phase,'DEFEND');
+assert.equal(el('undo').disabled,true,'Cannot undo during battle');
+assert.equal(el('tower').disabled,true,'Tower placement disabled during battle');
+el('restart').click();
+assert.equal(hud().phase,'READY');
+assert.equal(Number(hud().wallet),startingGold);
+console.log('✓ v0.2 scaled touch coordinates, cancellation, construction, tower, invalid placement, undo and combat lockout verified');

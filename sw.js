@@ -1,34 +1,61 @@
-// Version each release to invalidate previous shells; all URLs are scope-relative.
-const CACHE = 'retro-siege-v0.1.0';
-const CORE = ['./', './index.html', './styles.css', './src/platform.js', './src/game.js', './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable.png'];
+// Each active worker pins the whole shell to one release. Do not skipWaiting:
+// old clients keep their complete cached release until every old game tab closes.
+// On the next launch, the new worker and its entire verified shell activate together.
+const RELEASE = '0.2.0';
+const CACHE = 'retro-siege-v0.2.0';
+const SCOPE = self.registration.scope;
+const url = path => new URL(path, SCOPE).href;
+const versioned = path => url(`${path}?v=${RELEASE}`);
+const SHELL = url('./index.html');
+const CORE = [SHELL, ...[
+  './styles.css', './src/platform.js', './src/game.js',
+  './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png',
+  './assets/icon-512.png', './assets/icon-maskable.png'
+].map(versioned)];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      // Reload bypasses stale HTTP caches. Cache the complete shell before installing.
+      await cache.addAll(CORE.map(path => new Request(path, { cache: 'reload' })));
+      const shell = await cache.match(SHELL);
+      if (!(await shell.text()).includes(`name="retro-siege-release" content="${RELEASE}"`)) {
+        throw new Error('Retro Siege release shell is not yet available');
+      }
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
+    }
+  })());
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(Promise.all([
-    caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('retro-siege-') && key !== CACHE).map(key => caches.delete(key)))),
-    self.clients.claim()
-  ]));
+  event.waitUntil((async () => {
+    await Promise.all((await caches.keys())
+      .filter(key => key.startsWith('retro-siege-') && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
-  // Network-first avoids serving stale game builds after online updates.
-  // Cache successful same-origin resources as well as the pre-cached shell.
-  event.respondWith(fetch(req).then(response => {
-    if (response.ok && new URL(req.url).href.startsWith(self.registration.scope)) {
-      const clone = response.clone();
-      event.waitUntil(caches.open(CACHE).then(cache => cache.put(req, clone)));
-    }
-    return response;
-  }).catch(async () => {
-    const cached = await caches.match(req);
-    if (cached) return cached;
-    if (req.mode === 'navigate') {
-      const fallback = await caches.match('./index.html');
-      if (fallback) return fallback;
-    }
-    return new Response('Offline resource unavailable', { status: 503 });
-  }));
+  if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
+  const location = new URL(req.url);
+  const home = location.pathname === new URL(SCOPE).pathname || location.pathname === new URL(SHELL).pathname;
+  const cacheKey = req.mode === 'navigate' && home ? SHELL : req.url;
+
+  // Cache-first and immutable for the known shell. Never update individual core files
+  // from the network while an old worker is controlling a game.
+  if (CORE.includes(cacheKey)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      return await cache.match(cacheKey) ||
+        new Response('Retro Siege release unavailable. Reopen when online.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+    })());
+    return;
+  }
+  // Unrelated or future-release requests are not written into this release's cache.
 });
