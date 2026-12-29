@@ -1,9 +1,9 @@
 # Chief of Staff — Development Status
 
 **Milestone:** v0.2.0 Land Invasion — essential sprint
-**Status:** Integrated P0 candidate passed local verification; awaiting GitHub release workflow. v0.1 is the last verified deployed version.
+**Status:** v0.2 hosted prototype shipped; automated, CI, deployment and live desktop smoke gates passed. Physical iOS acceptance remains pending.
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access)
-**Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.1) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52399697173)
+**Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.2) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52421074289)
 **Product owner:** Product Owner
 
 The product owner confirmed playing v0.1 and said it was good. The device model, OS and detailed test procedure were not provided; this is positive user feedback, not verified physical iPhone/iPad acceptance.
@@ -15,9 +15,9 @@ The product owner confirmed playing v0.1 and said it was good. The device model,
 | Chief of staff | Scope, issue dependencies, release gates and coordinated handoffs | Implemented updated roadmap, backlog, design contract and v0.2 QA checklist |
 | Gameplay / Enemy AI | Distinct fleets and infantry, landings, attack behavior | Integrated; distinct fleets and landed enemies verified by deterministic tests and seeded simulations; [#5](https://github.com/kgrozis/retro-siege/issues/5), [#7](https://github.com/kgrozis/retro-siege/issues/7) |
 | Construction / Gameplay | Archer tower, wall shapes/orientations, atomic preview/placement/undo | Integrated; all three shapes, tower, repair and exact undo tested; [#5](https://github.com/kgrozis/retro-siege/issues/5), [#10](https://github.com/kgrozis/retro-siege/issues/10) |
-| Art & graphics | Readable enemy role silhouettes, tower attack and placement/target cues | Integrated original procedural silhouettes, attack cues and range/placement preview; source reviewed, live visual check pending |
+| Art & graphics | Readable enemy role silhouettes, tower attack and placement/target cues | Integrated original procedural silhouettes, attack cues and range/placement preview; source reviewed; live desktop construction and battle layout checked |
 | Platform & DevOps | Mobile controls, prices, responsive layout, deployment version/cache | Integrated; static and simulated service-worker tests pass; [#10](https://github.com/kgrozis/retro-siege/issues/10), [#9](https://github.com/kgrozis/retro-siege/issues/9) |
-| Independent QA | Regression, mixed threat, construction and deployment verification | Independent local model and scaled touch checks passed; candidate publication pending; [#9](https://github.com/kgrozis/retro-siege/issues/9); physical-device issues [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2) remain open acceptance tasks |
+| Independent QA | Regression, mixed threat, construction and deployment verification | Independent local model and scaled touch checks passed; CI and live desktop browser smoke passed; [#9](https://github.com/kgrozis/retro-siege/issues/9); physical-device issues [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2) remain open acceptance tasks |
 | Campaign & progression | Preserve existing wave/escalation baseline | Basic gameplay regression only; expanded difficulty/balance and reports deferred |
 | Audio & cinematics | No implementation this sprint | Deferred |
 
@@ -26,15 +26,15 @@ The product owner confirmed playing v0.1 and said it was good. The device model,
 - **Chief of staff:** activated; scoped essentials, updated seven documentation files, synchronized contracts with gameplay and platform.
 - **Gameplay specialist:** activated; implementation covers gameplay, construction, enemy AI and original in-game graphics workstreams.
 - **Platform specialist:** activated; implementation covers touch control layout, accessibility, mobile integration and release cache/version management.
-- **Coordinating agent:** issues #9 and #10 created; owns integration, independent verification coordination and GitHub Pages deployment. Coordinated independent QA, corrected paused phase advancement, and verified 12 seeded five-wave comparisons: all default runs encountered landings while surviving; prioritizing transports reduced landings in every run. No v0.2 deployment confirmed yet.
+- **Coordinating agent:** issues #9 and #10 created; owns integration, independent verification coordination and GitHub Pages deployment. Coordinated independent QA, corrected paused phase advancement, and verified 12 seeded five-wave comparisons: all default runs encountered landings while surviving; prioritizing transports reduced landings in every run. Merged [PR #11](https://github.com/kgrozis/retro-siege/pull/11); main CI and Pages deployment passed.
 
 Roles are persistent instructions, not permanently running agents. Separate specialist processes are only counted if actually activated.
 
 ## Release risks and next actions
 
-1. Full regression suite passed locally; verify CI on the release branch.
-2. Verify the live v0.2 browser UI; physical device layout and installed-PWA coverage remain unverified.
-3. Build and publish the candidate; verify GitHub Actions and the Pages URL before announcing v0.2. Keep planned work and verified results separate in the changelog/checklist.
+1. [Main CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52421074242) and [Pages deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52421074289).
+2. Live desktop browser verified the v0.2 header, rotating and placing a 30g corner, exact Undo refund, 40g tower placement, transition to DEFEND and restart.
+3. Test physical iPhone/iPad Safari, narrow landscape layout and installed PWA lifecycle; these remain distinct open acceptance gates.
 
 **Independent QA (local):** 12 deterministic five-wave comparisons confirmed both landing threats and priority-fire counterplay. All automated scaled input checks passed; five service-worker behavior tests passed. Review identified keyboard phase transition while paused; corrected and retested. Full npm test: 17/17 Node model and service-worker tests, static verification, both simulated touch flows. npm run build passed.
 

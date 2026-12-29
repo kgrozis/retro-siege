@@ -17,7 +17,9 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | P1 | Validate PWA behavior | Platform & QA | Home screen icon launches; versioned cache updates correctly; offline behavior and limitations documented; iOS physical evidence |
 | P2 | Original audio feedback | Audio & Cinematics | Original effects for build, shot and hit; mute and user-gesture audio; no critical sound-only cues |
 
-## v0.2 — Land Invasion: current essential sprint
+## v0.2 — Land Invasion: shipped essential sprint
+
+Essential implementation and hosted deployment completed in [PR #11](https://github.com/kgrozis/retro-siege/pull/11). Physical iOS acceptance and detailed mobile layout/PWA lifecycle verification remain open. See the [release checklist](RELEASE_CHECKLIST.md).
 
 | Priority | Issue / title | Owner | Acceptance criteria |
 |---|---|---|---|
@@ -57,9 +59,9 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | [#2 — iPad Safari touch acceptance](https://github.com/kgrozis/retro-siege/issues/2) | P0 |
 | [#3 — First-session tutorial and touch feedback](https://github.com/kgrozis/retro-siege/issues/3) | P1 |
 | [#4 — PWA lifecycle and offline verification](https://github.com/kgrozis/retro-siege/issues/4) | P1 |
-| [#5 — Defensive towers and enemy variety](https://github.com/kgrozis/retro-siege/issues/5) | v0.2 |
+| [#5 — Defensive towers and enemy variety](https://github.com/kgrozis/retro-siege/issues/5) | v0.2 — shipped |
 | [#6 — GitHub Pages production deployment (completed)](https://github.com/kgrozis/retro-siege/issues/6) | P0 |
-| [#7 — Landing craft and infantry invasion](https://github.com/kgrozis/retro-siege/issues/7) | v0.2 — first rudimentary implementation is present; expand and validate |
+| [#7 — Landing craft and infantry invasion](https://github.com/kgrozis/retro-siege/issues/7) | v0.2 — shipped |
 | [#8 — Wave difficulty and resource balance](https://github.com/kgrozis/retro-siege/issues/8) | P1 |
-| [#9 — v0.2 release integration and QA](https://github.com/kgrozis/retro-siege/issues/9) | P0 |
-| [#10 — Touch construction and undo](https://github.com/kgrozis/retro-siege/issues/10) | P0 |
+| [#9 — v0.2 release integration and QA](https://github.com/kgrozis/retro-siege/issues/9) | P0 — hosted release verified |
+| [#10 — Touch construction and undo](https://github.com/kgrozis/retro-siege/issues/10) | P0 — shipped |

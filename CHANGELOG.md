@@ -2,9 +2,9 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
-## Unreleased — v0.2.0, Land Invasion
+## v0.2.0 — Land Invasion (hosted prototype)
 
-**Integrated release candidate (awaiting production deployment verification):**
+**Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/); CI, deployment and live desktop smoke passed. Physical iOS and installed PWA acceptance remain pending.**
 
 - Four original ship classes arrive progressively across waves 1–4: scouts, escorted fast landing craft, frigates targeting defenses, and heavy splash-damage bombard vessels. Landings deploy two melee raiders and a ranged archer.
 - 40-gold archer towers automatically target nearby infantry, not ships.

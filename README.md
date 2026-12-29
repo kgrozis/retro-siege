@@ -96,4 +96,4 @@ After a successful HTTPS deployment, open the verified Pages URL in Safari, rota
 - [Agent instructions](AGENTS.md): engineering workflow and team responsibilities
 - [Changelog](CHANGELOG.md): release history
 
-**Status:** v0.1 prototype is live and the product owner reported a positive playtest. v0.2 Land Invasion is in development, focused on varied fleets and infantry, archer towers, and improved wall construction controls. Physical iPhone/iPad Safari acceptance remains unverified; the playtest did not specify a device. See the development status document for verified results. The live link above remains the last verified deployed release until the v0.2 deployment is confirmed.
+**Status:** v0.2 Land Invasion is live on [GitHub Pages](https://kgrozis.github.io/retro-siege/). The essential fleet, infantry, archer tower and wall construction improvements passed automated checks, CI, deployment and live desktop browser smoke. Physical iPhone/iPad Safari and installed-PWA acceptance remain unverified. See the chief of staff dashboard for evidence.

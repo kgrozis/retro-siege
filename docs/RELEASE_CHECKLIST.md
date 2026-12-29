@@ -1,6 +1,6 @@
 # Release Checklist — v0.2 Land Invasion
 
-**Candidate status:** Integrated P0 release candidate. Automated and source review evidence recorded; live Pages and physical iOS acceptance pending. The v0.1 hosted prototype and positive product owner playtest are established baseline evidence, not substitutes for v0.2 regression or physical Safari acceptance.
+**Release status:** v0.2 hosted prototype shipped. Automated, CI, live Pages and desktop smoke passed; physical iOS acceptance pending. The v0.1 hosted prototype and positive product owner playtest are established baseline evidence, not substitutes for v0.2 regression or physical Safari acceptance.
 
 Work tracked by [#5 Defensive towers / fleet variety](https://github.com/kgrozis/retro-siege/issues/5), [#7 Land invasion](https://github.com/kgrozis/retro-siege/issues/7), [#10 Touch construction and undo](https://github.com/kgrozis/retro-siege/issues/10), and [#9 Release integration and QA](https://github.com/kgrozis/retro-siege/issues/9).
 
@@ -37,7 +37,7 @@ Work tracked by [#5 Defensive towers / fleet variety](https://github.com/kgrozis
 - [x] Automated tests and production build pass (`npm test`: 17/17 Node tests, static verification and input smoke; `npm run build`: pass).
 - [x] Static version labels, package/build metadata, cache and asset paths agree; five simulated service-worker lifecycle tests passed. Actual browser update / installed PWA remains pending.
 - [x] No protected existing-game assets introduced; no sensitive files/secrets included.
-- [ ] CI succeeds on candidate commit; Pages deploys and actual HTTPS URL loads v0.2 assets and gameplay.
+- [x] [Main CI](https://github.com/kgrozis/retro-siege/actions/runs/52421074242) and [Pages deployment](https://github.com/kgrozis/retro-siege/actions/runs/52421074289) passed; live HTTPS v0.2 gameplay verified.
 - [ ] More extensive offline/PWA tests and device-specific acceptance remain explicitly pending if not available.
 
 ## Independent QA disposition
@@ -46,12 +46,13 @@ Work tracked by [#5 Defensive towers / fleet variety](https://github.com/kgrozis
 |---|---|---|
 | Integrated local tests and build | PASS | 17/17 Node tests (12 gameplay, 5 service-worker); static and scaled touch smoke passed; production build passed. |
 | Mixed threat and construction regression | PASS (model and simulated input) | Independent review, 12 seeded comparison runs with both landing and priority-fire counterplay, touch smoke at two scaled canvas sizes |
-| Browser / representative mobile viewport | Pending | — |
+| Live desktop browser | PASS (smoke) | v0.2 header; rotated corner placement (180→150g), Undo (150→180g), tower placement (180→140g), DEFEND, restart. |
+| Representative mobile viewport | Pending real-browser layout review | Two scaled simulated touch flows passed, not physical Safari. |
 | Physical iPhone Safari | Unverified | — |
 | Physical iPad Safari | Unverified | — |
-| v0.2 live Pages | Pending | — |
+| v0.2 live Pages | PASS | [Deployment](https://github.com/kgrozis/retro-siege/actions/runs/52421074289) and [live game](https://kgrozis.github.io/retro-siege/). |
 
-**Release decision:** Independent model and simulated-input review recommends prototype deployment subject to complete integrated checks and live Pages verification. Chief of staff records verified results and distinguishes hosted prototype delivery from full physical-device acceptance. Audio, difficulty settings, battle reports and bosses are deferred and not required for this release.
+**Release decision:** Hosted prototype released following independent local model/input review, CI, Pages deployment, and live desktop smoke. Chief of staff records verified results and distinguishes hosted prototype delivery from full physical-device acceptance. Audio, difficulty settings, battle reports and bosses are deferred and not required for this release.
 
 ---
 
