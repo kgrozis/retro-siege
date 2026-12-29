@@ -2,11 +2,11 @@
  * Retro Siege — browser input, HUD, and animation-loop controller.
  * Simulation lives in ./model.js; Canvas rendering lives in ./render.js.
  */
-import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.3.1';
-import { renderGame } from './render.js?v=0.3.1';
+import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.3.2';
+import { renderGame } from './render.js?v=0.3.2';
 
-export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, shoreColumn, ENEMY_TYPES, fleetForWave, SiegeGame } from './model.js?v=0.3.1';
-export { renderGame } from './render.js?v=0.3.1';
+export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, shoreColumn, ENEMY_TYPES, fleetForWave, SiegeGame } from './model.js?v=0.3.2';
+export { renderGame } from './render.js?v=0.3.2';
 function mount() {
   const canvas = document.querySelector('#battlefield');
   if (!canvas) return null;

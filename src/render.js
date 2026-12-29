@@ -2,7 +2,7 @@
  * Retro Siege — original procedural Canvas renderer.
  * Reads simulation state from model.js without mutating it.
  */
-import { WIDTH, HEIGHT, CELL, FORT, rows, palette, shoreColumn, clamp, typeData, isInfantry, weaponStats, fortCell } from './model.js?v=0.3.1';
+import { WIDTH, HEIGHT, CELL, FORT, rows, palette, shoreColumn, clamp, typeData, isInfantry, weaponStats, fortCell } from './model.js?v=0.3.2';
 function drawText(ctx, text, x, y, size, color, align = 'left', weight = '700') {
   ctx.fillStyle = color;
   ctx.font = weight + ' ' + size + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';

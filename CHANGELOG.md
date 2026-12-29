@@ -2,7 +2,13 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
-## v0.3.1 — Art of Defense refinements (pending PR)
+## v0.3.2 — Module split refactor (PR #22)
+
+- Split `src/game.js` into `src/model.js` (pure simulation/state), `src/render.js` (pure procedural Canvas renderer), and `src/game.js` (browser input/HUD/RAF controller + re-exports).
+- Bumped release and service-worker cache version to `0.3.2` (`retro-siege-v0.3.2`), precaching `model.js` and `render.js` alongside `game.js`.
+- Enforced version-pinned, precached relative ES module imports inside `src/` via `scripts/verify.mjs`.
+
+## v0.3.1 — Art of Defense refinements (merged in PR #21)
 
 - Bumped release and service-worker cache version to `0.3.1` so returning players/PWAs pick up updated assets cleanly.
 - Landing craft deploy troops clear of shoreline blocking structures (seaward-first so coastal walls hold their defensive line).
