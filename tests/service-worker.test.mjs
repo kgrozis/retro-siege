@@ -73,21 +73,23 @@ test('installs all versioned core files atomically using HTTP cache reload', asy
 });
 
 test('refuses installation and drops partial cache on mismatched shell release', async () => {
-  const app = harness('0.1.0');
-  app.stores.set('retro-siege-v0.1.0',new Map());
+  const app = harness('0.2.0');
+  app.stores.set('retro-siege-v0.2.0',new Map());
   await assert.rejects(app.dispatch('install'),/release shell is not yet available/);
   assert.equal(app.stores.has(current),false);
-  assert.equal(app.stores.has('retro-siege-v0.1.0'),true);
+  assert.equal(app.stores.has('retro-siege-v0.2.0'),true);
 });
 
 test('activation drops prior Retro Siege caches but preserves unrelated cache', async () => {
   const app = harness();
   await app.dispatch('install');
   app.stores.set('retro-siege-v0.1.0',new Map());
+  app.stores.set('retro-siege-v0.2.0',new Map());
   app.stores.set('retro-flag-v1.0.0',new Map());
   await app.dispatch('activate');
   assert.equal(app.stores.has(current),true);
   assert.equal(app.stores.has('retro-siege-v0.1.0'),false);
+  assert.equal(app.stores.has('retro-siege-v0.2.0'),false);
   assert.equal(app.stores.has('retro-flag-v1.0.0'),true);
   assert.equal(app.claimed(),true);
 });

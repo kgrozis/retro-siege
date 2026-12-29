@@ -45,7 +45,9 @@ The initial prototype already supports simple naval attackers and landings. This
 
 ### Scope limits
 
-Release essentials are the fleet/infantry variety, archer defense and construction tools above. Audio/music, difficulty settings, battle reports, boss encounters, advanced economy, and campaign progression are deferred. ### Agreed implementation contract (pending integration verification)
+Release essentials were the fleet/infantry variety, archer defense and construction tools above. Audio/music, difficulty settings, battle reports, boss encounters, advanced economy, and campaign progression were deferred.
+
+### v0.2 implementation contract (historical)
 
 | Threat | First wave | Intended tactical identity |
 |---|---:|---|
@@ -67,7 +69,57 @@ Enemy projectiles are obstructed by defensive structures. New archer towers auto
 | Repair | 10 gold per structure repair, 20 for fortress repair |
 | Undo | Reverse the most recent successful planning placement or repair and restore that action's exact cost and state; reset history at phase boundary |
 
-Preview shows the complete footprint: valid gold/teal, invalid red with reason and price. Touch drag/release supports deliberate placement. Validation and undo must stay atomic. Control IDs agreed between gameplay and platform: `wall`, `piece`, `rotate`, `cannon`, `tower`, `repair`, `undo`; existing ready/pause/restart retained. All UI contracts are design intent until tested against integrated code.
+Preview shows the complete footprint: valid gold/teal, invalid red with reason and price. Touch drag/release supports deliberate placement. Validation and undo must stay atomic. Control IDs agreed between gameplay and platform: `wall`, `piece`, `rotate`, `cannon`, `tower`, `repair`, `undo`; existing ready/pause/restart retained. The v0.2 core was integrated and deployed; the contract below supersedes its automatic firing behavior in v0.3.
+
+## v0.3 Art of Defense — current design contract
+
+### Manual combat targeting
+
+- The battlefield begins combat with no selected enemy. A deliberate tap on a valid enemy establishes the single shared target lock.
+- Eligible in-range defenses fire on the selected enemy, subject to their reload time. Cannons and mortars can engage the selected eligible land or sea enemy within range; archer towers may engage only a selected infantry enemy within range. Mortar splash is a deliberate consequence of an explicit shot, not automatic target selection. Spike traps are passive contact-triggered defenses, not auto-targeting weapons.
+- A selected ship does not let a tower independently choose a nearby infantry target. A target outside a weapon's range does not cause that weapon to seek another target.
+- A blank tap clears selection. Once the target is defeated, beaches/disappears, or the phase changes, clear selection and wait for a new explicit enemy tap. An out-of-range target remains selected until a deliberate new tap or lock invalidation. No default, nearest-enemy, automatic selection or auto-switch is allowed. A player may deliberately switch to another enemy by tapping it. Already-fired projectiles never retarget.
+- Display a readable selection ring/label and contextual instructions when no target is locked. Explain that a new target must be selected after a kill and that towers engage land units only.
+- Preserve pause/restart and mixed-threat combat. Adjust only what is necessary to keep early waves playable with reasonable manual reactions, rather than restoring automated fire or redesigning the entire difficulty system.
+
+### Expanded original construction geometry
+
+Wall pieces are free-choice original geometric footprints. Each occupied cell costs 10 gold. Retain the three v0.2 pieces and add five shapes, with explicit rotation and an on-screen piece name/price.
+
+| Piece (cycle order) | Model ID | Cells | Cost | Distinct orientations |
+|---|---|---:|---:|---:|
+| Pair | `pair` | 2 | 20g | 2 |
+| Corner | `corner` | 3 | 30g | 4 |
+| Single | `single` | 1 | 10g | 1 |
+| Straight three | `straight3` | 3 | 30g | 2 |
+| Square | `square` | 4 | 40g | 1 |
+| T-junction | `junction` | 4 | 40g | 4 |
+| Stagger | `stagger` | 4 | 40g | 2 |
+| Cross | `cross` | 5 | 50g | 1 |
+
+Preview reflects every occupied cell at the actual current orientation, highlights legal and rejected placement, and includes exact price and rejection reason. Rotation uses normalized clockwise footprints and disables the rotate action on single/square/cross; other pieces cycle only through their distinct orientations. Legal placement stays entirely within inland buildable cells, outside the fortress footprint and occupied structures; invalid placement remains non-destructive. Undo reverses last current-phase placement or repair precisely, including gold, and does not undo combat damage or prior-wave structures.
+
+The on-screen piece selector, orientation/rotation control and undo remain touch-first; canvas preview should agree with the explicit selected shape before any commit. The agreed UI contract updates the `#piece` label, cost, `data-shape` and `data-rotation` with a matching miniature 3×3 footprint; a persistent `#target` combat-only status shows selected target/health or prompts a new tap. Gameplay and platform agents are implementing the same contract; integration evidence remains pending. No keyboard is required. Preserve cannon, tower and repair prices from v0.2 unless separately approved.
+
+### Fortified defenses and specialized weapons
+
+| Defense | Agreed gameplay intent |
+|---|---|
+| Fortified wall upgrade | 15g; upgrade existing regular wall to 80 maximum HP while preserving its prior missing HP, rather than granting a free repair. Transactional undo restores original wall state and gold. |
+| Gate | 25g closed sturdy single-cell 85 HP barricade; blocks threats. There is no open/close toggle or allied pathfinding in the current design. |
+| Mortar | 75g manually directed splash-damage weapon; range 930 world units, roughly 3-second reload and 36 direct damage. Nearby live hostiles within 58 units take 45% splash, with no friendly damage or splash from a projectile whose original target already disappeared. No automatic retarget. |
+| Spike trap | 20g single-use nonblocking infantry hazard; 50 damage on contact within roughly 20 world units and reward if lethal. Triggered by hostile infantry contact only, not by automatic weapon target selection. |
+
+All additions share existing placement validation, contextual cost/role cues and phase/undo rules. Fortified wall, gate, mortar and trap have visually distinct procedural silhouettes and effects. Rejected placements/upgrades leave the economy and state unchanged. Passive traps are intentional exceptions to intentional-tap weapon firing, not free-firing artillery.
+
+### Wave intelligence, difficulty and battle reports
+
+- During planning, show the exact upcoming fleet composition/counts. The intel respects the actual spawn queue, so the player can prioritize defenses knowingly.
+- At the intro select Easy, Normal or Hard. Normal uses the baseline enemy statistics; Easy uses 82% enemy HP / 72% enemy damage and Hard 120% HP / 122% damage. Timers stay unchanged, difficulty persists through restart, and scores are difficulty-specific (normal retains its existing storage key).
+- After each battle, present actual ships and infantry defeated, HP lost (fort and structures, clamped to actual HP lost rather than overkill), gold earned (including clear bonus), and outcome. Reports describe the resolved encounter and appear in next build or lost state, not forecast data. Reports should not corrupt next-wave planning or undo accounting; losing still presents final battle information.
+- Keep clear original combat effects (projectiles, damage, splash, trap activation) and usable mobile touch controls. The agreed UI contract uses `#upgrade`, `#gate`, `#mortar`, `#trap` tool buttons with prices; intro-only `#difficulty` select; collapsible phase-appropriate `#intelPanel` / `#reportPanel` with text in `#intel` / `#report`. Side deck scrolls on narrow/short landscape, essential battle action stays easy to reach, and touch targets are at least 44px where feasible.
+
+**Scope boundary:** Manual combat, wall variety, new defensive options, difficulty/intel/reports and original visual/mobile feedback are full v0.3 essentials. Deeper resources, openable gates, allied movement, audio, campaign and boss systems remain later work.
 
 ## Longer-term design
 

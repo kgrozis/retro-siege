@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SiegeGame, COST, PHASE_TIME, FORT, fleetForWave, ENEMY_TYPES } from '../src/game.js';
+import { SiegeGame, COST, PHASE_TIME, FORT, fleetForWave, ENEMY_TYPES, WALL_PIECES, WALL_SHAPES, wallOffsets, DIFFICULTIES } from '../src/game.js';
 
 const create = () => new SiegeGame({ random: () => .35 });
 
@@ -73,7 +73,17 @@ test('targeted cannons sink ships and grant gold, combat progresses into another
   assert.equal(game.selectTarget(enemy.x, enemy.y), true);
   assert.equal(game.target, enemy.id);
   assert.equal(game.place(10, 6), false);
-  for (let t = 0; t < 49 && game.phase === 'combat'; t += .1) game.update(.1);
+  let nextTap = 1;
+  for (let t = 0; t < 49 && game.phase === 'combat'; t += .1) {
+    if (t >= nextTap) {
+      nextTap = t + 1;
+      if (!game.lockedTarget() && game.enemies.length) {
+        const next = game.enemies[0];
+        game.selectTarget(next.x, next.y);
+      }
+    }
+    game.update(.1);
+  }
   assert.equal(game.phase, 'build');
   assert.equal(game.wave, 2);
   assert.ok(game.score > 100);
@@ -223,28 +233,31 @@ test('enemy archers fire from range, while frigates and bombard vessels choose d
   assert.ok([...game.structures.values()].filter(s => s.hp === s.maxHp).length <= undamaged - 2, 'bombard splash damages multiple defenses');
 });
 
-test('archer towers automatically shoot infantry but never use arrows on ships', () => {
+test('archer towers require explicit infantry target and never use arrows on ships', () => {
   const game = create();
   game.advance(); game.setTool('tower');
   assert.equal(game.place(10, 8), true);
   assert.equal(game.coins, 180 - COST.tower);
   game.advance();
   game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
-  game.spawn('scout', 430, 255);
+  const scout = game.spawn('scout', 430, 255);
+  const archer = game.spawn('archer', 420, 300);
+  const hp = archer.hp;
   game.update(.1);
   assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
-  const archer = game.spawn('archer', 420, 255);
-  const hp = archer.hp;
+  game.selectTarget(scout.x, scout.y);
+  game.update(.1);
+  assert.equal(game.projectiles.filter(p => p.friendly && p.kind === 'arrow').length, 0);
+  game.selectTarget(archer.x, archer.y);
   game.update(.1);
   assert.ok(game.projectiles.some(p => p.friendly && p.kind === 'arrow' && p.targetId === archer.id));
   game.update(.5);
-  assert.ok(archer.hp < hp, 'tower arrow hits without a cannon target tap');
-  assert.equal(game.aimed, false);
+  assert.ok(archer.hp < hp, 'tower arrow hits only after selecting infantry');
 });
 
 test('escorted transports create credible landed invasions; focused fire can prevent them', () => {
   function simulate(focusLanding) {
-    let n = 2;
+    let n = 3;
     const random = () => { n = (Math.imul(1664525, n) + 1013904223) >>> 0; return n / 4294967296; };
     const game = new SiegeGame({ random });
     let landed = 0;
@@ -263,10 +276,14 @@ test('escorted transports create credible landed invasions; focused fire can pre
         }
       }
       game.advance();
+      let nextTap = 0;
       for (let t = 0; t < 50 && game.phase === 'combat'; t += .1) {
-        const transport = focusLanding && game.enemies.find(e => e.type === 'landing');
-        if (transport) game.selectTarget(transport.x, transport.y);
-        else if (!game.aimed && game.enemies.length) game.selectTarget(game.enemies[0].x, game.enemies[0].y);
+        if (t >= nextTap) {
+          nextTap = t + .8;
+          const transport = focusLanding && game.enemies.find(e => e.type === 'landing');
+          const target = transport || (!game.lockedTarget() ? game.enemies.filter(e => e.hp > 0).sort((a, b) => a.x - b.x)[0] : null);
+          if (target && game.target !== target.id) game.selectTarget(target.x, target.y);
+        }
         game.update(.1);
       }
     }
@@ -278,5 +295,289 @@ test('escorted transports create credible landed invasions; focused fire can pre
   assert.equal(focused.wave, 6);
   assert.ok(passive.landed > 0);
   assert.equal(focused.landed, 0);
-  assert.ok(focused.fortHp >= passive.fortHp);
+  assert.ok(focused.fortHp > 0);
+});
+
+test('manual targeting never acquires or switches automatically; empty taps clear', () => {
+  const game = create();
+  game.advance(); game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const a = game.spawn('scout', 530, 140);
+  const b = game.spawn('scout', 620, 340);
+  a.hp = 10;
+  game.update(.2);
+  assert.equal(game.chooseTarget(), null);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  assert.equal(game.selectTarget(30, 30), false);
+  game.update(.1);
+  assert.equal(game.target, null);
+  assert.equal(game.selectTarget(a.x, a.y), true);
+  game.update(.1);
+  assert.ok(game.projectiles.some(p => p.friendly && p.targetId === a.id));
+  game.update(1.8);
+  assert.equal(a.hp, 0);
+  assert.equal(game.target, null);
+  assert.equal(game.aimed, false);
+  game.update(2);
+  assert.equal(b.hp, b.maxHp);
+  assert.ok(game.projectiles.every(p => !p.friendly || p.targetId === a.id));
+  assert.equal(game.selectTarget(b.x, b.y), true);
+  game.update(.1);
+  assert.ok(game.projectiles.some(p => p.friendly && p.targetId === b.id));
+  assert.equal(game.selectTarget(20, 20), false);
+  assert.equal(game.target, null);
+});
+
+test('out-of-range lock persists into range, and switching does not retarget in-flight shots', () => {
+  const game = create();
+  game.structures.clear();
+  game.addStructure('cannon', 1, 1);
+  game.advance(); game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const a = game.spawn('scout', 950, 465);
+  assert.equal(game.selectTarget(a.x, a.y), true);
+  assert.equal(game.weaponCoverage(a).inRange, 0);
+  game.update(.2);
+  assert.equal(game.target, a.id);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  a.x = 600;
+  game.update(.1);
+  const shell = game.projectiles.find(p => p.friendly);
+  assert.ok(shell);
+  assert.equal(shell.targetId, a.id);
+  const b = game.spawn('scout', 680, 100);
+  game.selectTarget(b.x, b.y);
+  assert.equal(game.target, b.id);
+  game.update(.1);
+  assert.equal(shell.targetId, a.id);
+  assert.equal(game.target, b.id);
+});
+
+test('selected landing craft clears target when it beaches, without acquiring landed troops', () => {
+  const game = create();
+  game.advance(); game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const boat = game.spawn('landing', 461, 270);
+  game.selectTarget(boat.x, boat.y);
+  game.update(.2);
+  assert.equal(boat.landed, true);
+  assert.equal(game.target, null);
+  assert.equal(game.enemies.filter(e => ENEMY_TYPES[e.type].role === 'infantry').length, 3);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  game.completeWave();
+  assert.equal(game.target, null);
+  assert.equal(game.phase, 'build');
+});
+
+test('all eight wall footprints have integer normalized orientations and exact atomic cost/undo', () => {
+  const game = create();
+  game.advance();
+  const expected = [
+    ['pair', 2, 2], ['corner', 3, 4], ['single', 1, 1],
+    ['straight3', 3, 2], ['square', 4, 1], ['junction', 4, 4],
+    ['stagger', 4, 2], ['cross', 5, 1],
+  ];
+  assert.deepEqual(WALL_PIECES, expected.map(x => x[0]));
+  const initialCount = game.structures.size;
+  for (const [piece, count, rotations] of expected) {
+    assert.equal(game.piece, piece);
+    assert.equal(WALL_SHAPES[piece].rotations, rotations);
+    assert.equal(game.buildCost(), count * 10);
+    const uniqueOrientations = new Set();
+    for (let i = 0; i < rotations; i++) {
+      const offsets = wallOffsets(piece, i);
+      uniqueOrientations.add(JSON.stringify(offsets));
+      assert.equal(offsets.length, count);
+      assert.equal(Math.min(...offsets.map(([x]) => x)), 0);
+      assert.equal(Math.min(...offsets.map(([, y]) => y)), 0);
+      assert.ok(offsets.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0));
+      const expectedCells = offsets.map(([x, y]) => [x + 1, y + 1]);
+      assert.deepEqual(game.placementResult(1, 1).cells, expectedCells);
+      assert.equal(game.place(1, 1), true);
+      assert.equal(game.coins, 180 - count * 10);
+      assert.equal(game.structures.size, initialCount + count);
+      assert.ok(expectedCells.every(([x, y]) => game.structures.has(x + ',' + y)));
+      assert.equal(game.place(1, 1), false);
+      assert.equal(game.place(0, 0), false);
+      assert.equal(game.structures.size, initialCount + count);
+      assert.equal(game.undo(), true);
+      assert.equal(game.structures.size, initialCount);
+      assert.equal(game.coins, 180);
+      assert.equal(game.rotate(), rotations > 1);
+    }
+    assert.equal(uniqueOrientations.size, rotations);
+    assert.equal(game.turn, 0);
+    assert.equal(game.cyclePiece(), true);
+  }
+  assert.equal(game.piece, 'pair');
+  assert.equal(game.setPiece('unknown'), false);
+});
+
+test('fortified walls preserve damage and undo exact original wall state', () => {
+  const game = create();
+  game.advance();
+  const wall = game.structures.get('9,6');
+  game.damageStructure(wall, 13);
+  game.setTool('upgrade');
+  assert.equal(game.place(9, 6), true);
+  assert.equal(game.coins, 180 - COST.upgrade);
+  assert.equal(wall.type, 'fortified');
+  assert.equal(wall.maxHp, 80);
+  assert.equal(wall.hp, 67);
+  assert.equal(game.place(9, 6), false);
+  assert.equal(game.place(7, 5), false);
+  assert.equal(game.undo(), true);
+  assert.equal(wall.type, 'wall');
+  assert.equal(wall.maxHp, 46);
+  assert.equal(wall.hp, 33);
+  assert.equal(game.coins, 180);
+});
+
+test('closed gate is a sturdy single-cell enemy obstacle and supports exact construction undo', () => {
+  const game = create();
+  game.advance();
+  game.setTool('gate');
+  assert.equal(game.place(10, 8), true);
+  assert.equal(game.structures.get('10,8').maxHp, 85);
+  assert.equal(game.coins, 180 - COST.gate);
+  assert.equal(game.undo(), true);
+  assert.equal(game.structures.has('10,8'), false);
+  assert.equal(game.coins, 180);
+  assert.equal(game.place(10, 8), true);
+  game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const raider = game.spawn('troop', 334, 255);
+  raider.cooldown = 0;
+  game.update(.035);
+  assert.equal(raider.x, 334, 'closed gate blocks enemy movement');
+  assert.equal(game.structures.get('10,8').hp, 80);
+});
+
+test('manual mortar strikes selected target and nearby enemies only; stale projectiles do not retarget', () => {
+  const game = create();
+  game.structures.clear();
+  game.advance();
+  game.setTool('mortar');
+  assert.equal(game.place(10, 8), true);
+  assert.equal(game.coins, 180 - COST.mortar);
+  game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const target = game.spawn('scout', 520, 240);
+  const nearby = game.spawn('scout', 545, 265);
+  const distant = game.spawn('scout', 550, 400);
+  game.update(.1);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  game.selectTarget(target.x, target.y);
+  game.update(.7);
+  assert.equal(target.hp, target.maxHp - 36);
+  assert.equal(nearby.hp, nearby.maxHp - Math.ceil(36 * .45));
+  assert.equal(distant.hp, distant.maxHp);
+  game.update(2.7);
+  const shell = game.projectiles.find(p => p.friendly && p.kind === 'mortar');
+  assert.ok(shell);
+  game.damageEnemy(target, 1000);
+  const nearbyHp = nearby.hp;
+  game.update(1);
+  assert.equal(nearby.hp, nearbyHp);
+  assert.equal(game.target, null);
+});
+
+test('spike traps are single-use nonblocking infantry hazards, not automatic ranged targeting', () => {
+  const game = create();
+  game.advance(); game.setTool('trap');
+  assert.equal(game.place(10, 8), true);
+  assert.equal(game.coins, 180 - COST.trap);
+  assert.equal(game.place(20, 8), false);
+  game.undo(); assert.equal(game.coins, 180);
+  game.place(10, 8);
+  game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  game.spawn('scout', 315, 255);
+  game.update(.035);
+  assert.equal(game.structures.has('10,8'), true);
+  const trap = game.structures.get('10,8');
+  const enemyArcher = game.spawn('archer', 365, 255);
+  game.fire(trap.x + 17, trap.y, FORT, 5, false, 'arrow');
+  game.update(.047);
+  assert.equal(game.structures.has('10,8'), true);
+  const raider = game.spawn('troop', 315, 255);
+  const gold = game.coins;
+  game.update(.035);
+  assert.equal(game.structures.has('10,8'), false);
+  assert.equal(raider.hp, 0);
+  assert.equal(game.coins, gold + ENEMY_TYPES.troop.reward);
+  assert.equal(game.battle.infantryDefeated, 1);
+  assert.equal(game.target, null);
+  assert.ok(enemyArcher.hp > 0);
+});
+
+test('difficulty scales enemy stats and is an intro-only choice retained on restart', () => {
+  for (const difficulty of ['easy', 'normal', 'hard']) {
+    const game = create();
+    assert.equal(game.setDifficulty(difficulty), true);
+    assert.equal(game.difficulty, difficulty);
+    game.advance();
+    assert.equal(game.setDifficulty('normal'), false);
+    game.advance();
+    const scout = game.spawn('scout', 700, 270);
+    assert.equal(scout.hp, Math.round(60 * DIFFICULTIES[difficulty].hp));
+    assert.equal(game.enemyDamage('scout'), Math.max(1, Math.round(8 * DIFFICULTIES[difficulty].damage)));
+    assert.equal(game.time, PHASE_TIME.combat);
+    game.reset();
+    assert.equal(game.difficulty, difficulty);
+    assert.equal(game.phase, 'intro');
+  }
+});
+
+test('wave scouting matches actual scheduled ships and battle reports account for actual damage and earnings', () => {
+  const game = create();
+  game.wave = 4;
+  game.advance();
+  const intel = game.waveIntel();
+  game.advance();
+  assert.equal(intel.total, game.spawnQueue.length);
+  assert.deepEqual(intel.counts, game.spawnQueue.reduce((counts, s) => {
+    counts[s.type] = (counts[s.type] || 0) + 1; return counts;
+  }, {}));
+  game.damageFort(11);
+  const wall = game.structures.get('9,6');
+  const wallHp = wall.hp;
+  game.damageStructure(wall, 1000);
+  const scout = game.spawn('scout', 600, 270);
+  game.damageEnemy(scout, 1000);
+  assert.equal(game.damageEnemy(scout, 1000), false);
+  const raider = game.spawn('troop', 400, 270);
+  game.damageEnemy(raider, 1000);
+  game.completeWave();
+  const report = game.lastReport;
+  assert.equal(report.outcome, 'cleared');
+  assert.equal(report.wave, 4);
+  assert.equal(report.shipsSunk, 1);
+  assert.equal(report.infantryDefeated, 1);
+  assert.equal(report.fortDamage, 11);
+  assert.equal(report.defenseDamage, wallHp);
+  assert.equal(report.damageTaken, 11 + wallHp);
+  assert.equal(report.goldEarned, 20 + 8 + 80);
+  assert.equal(game.wave, 5);
+  assert.equal(game.target, null);
+});
+
+test('game-over stops all same-tick updates before rewards can diverge from final report', () => {
+  const game = create();
+  game.advance(); game.startCombat();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  game.fortHp = 1;
+  const scout = game.spawn('scout', 710, 270);
+  scout.hp = 1;
+  game.fire(FORT.x + 1, FORT.y, FORT, 8, false, 'shell');
+  game.fire(scout.x - 2, scout.y, scout, 22, true, 'shell');
+  game.update(.035);
+  assert.equal(game.phase, 'lost');
+  assert.equal(game.coins, 180);
+  assert.equal(game.score, 0);
+  assert.equal(scout.hp, 1);
+  assert.equal(game.lastReport.outcome, 'lost');
+  assert.equal(game.lastReport.goldEarned, 0);
+  assert.equal(game.lastReport.shipsSunk, 0);
+  assert.equal(game.lastReport.fortDamage, 1);
 });

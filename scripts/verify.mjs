@@ -11,15 +11,19 @@ const base = 'https://example.test/retro-siege/';
 const localPath = ref => new URL(ref,base).pathname.slice(new URL(base).pathname.length);
 assert.ok(html.includes(`name="retro-siege-release" content="${version}"`), 'HTML release marker must match package.');
 assert.ok(html.includes(`>v${version.split('.').slice(0,2).join('.')}</span>`), 'Visible release version must match package.');
-for (const id of ['battlefield','wall','cannon','repair','tower','piece','undo','rotate','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
+for (const id of ['battlefield','wall','cannon','repair','tower','upgrade','gate','mortar','trap','piece','undo','rotate','difficulty','difficultyPanel','intel','intelPanel','report','reportPanel','target','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
   assert.ok(new RegExp(`id=["']${id}["']`).test(html), `Missing #${id}`);
 }
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
 assert.ok(references.every(ref => ref.startsWith('./')), 'HTML asset URLs must be relative for project Pages hosting.');
 for(const ref of references) assert.equal(new URL(ref,base).searchParams.get('v'),version,`Unversioned HTML asset: ${ref}`);
-assert.ok(/id="piece"[\s\S]*?data-label/.test(html),'Missing wall-piece label contract.');
+assert.ok(/id="piece"[\s\S]*?data-label[\s\S]*?data-cost/.test(html),'Missing wall-piece label/cost contract.');
+assert.ok(/id="piece"[^>]*data-shape="pair"[^>]*data-rotation="0"/.test(html),'Missing default footprint/rotation contract.');
+assert.ok(html.includes('id="target"') && html.includes('tap again to retarget') && html.includes('infantry only'), 'Manual targeting instructions missing.');
+for (const mode of ['easy','normal','hard']) assert.ok(html.includes(`value="${mode}"`), `Missing difficulty option ${mode}`);
 const styles = await readFile(at('styles.css'),'utf8');
 assert.ok(html.includes('viewport-fit=cover'), 'Missing iOS safe-area viewport behavior.');
+for(const shape of ['pair','corner','single','straight3','square','junction','stagger','cross']) assert.ok(styles.includes(`data-shape="${shape}"`), `Missing footprint style: ${shape}`);
 assert.ok(styles.includes('safe-area-inset-left') && styles.includes('100dvh') && styles.includes('touch-action:none'), 'Missing mobile layout or canvas touch protections.');
 const manifest = JSON.parse(await readFile(at('manifest.webmanifest'),'utf8'));
 assert.equal(manifest.start_url,'./','Start URL must stay project-relative on GitHub Pages.');
