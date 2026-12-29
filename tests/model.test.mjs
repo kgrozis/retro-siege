@@ -419,6 +419,8 @@ test('fortified walls preserve damage and undo exact original wall state', () =>
   const wall = game.structures.get('9,6');
   game.damageStructure(wall, 13);
   game.setTool('upgrade');
+  assert.equal(game.canPlace(9, 6), false);
+  assert.equal(game.placementResult(9, 6).ok, true);
   assert.equal(game.place(9, 6), true);
   assert.equal(game.coins, 180 - COST.upgrade);
   assert.equal(wall.type, 'fortified');
@@ -580,4 +582,49 @@ test('game-over stops all same-tick updates before rewards can diverge from fina
   assert.equal(game.lastReport.goldEarned, 0);
   assert.equal(game.lastReport.shipsSunk, 0);
   assert.equal(game.lastReport.fortDamage, 1);
+});
+
+test('landing craft deploys troops clear of shoreline walls without bypassing the defensive line', () => {
+  const game = create();
+  game.advance();
+  game.setTool('wall');
+  game.setPiece('single');
+  // shoreColumn(9) === 15 -> max buildable col is 13 (center x = 405).
+  assert.equal(game.place(13, 8), true);
+  assert.equal(game.place(13, 9), true);
+  assert.equal(game.place(13, 10), true);
+  const wallX = game.structures.get('13,9').x;
+  game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const boat = game.spawn('landing', 461, 285);
+  game.update(.035);
+  assert.equal(boat.landed, true);
+  const landed = game.enemies.filter(e => ENEMY_TYPES[e.type].role === 'infantry');
+  assert.equal(landed.length, 3);
+  for (const unit of landed) {
+    assert.ok(unit.x > wallX, `troop spawned behind or inside wall at x=${unit.x} (wallX=${wallX})`);
+    for (const s of game.structures.values()) {
+      if (s.type === 'trap') continue;
+      assert.ok(Math.hypot(unit.x - s.x, unit.y - s.y) >= 21, `troop overlaps structure at ${s.col},${s.row}`);
+    }
+  }
+});
+
+test('rotation getter stays synchronized with normalized turn across pieces', () => {
+  const game = create();
+  game.advance();
+  assert.equal(game.turn, 0);
+  assert.equal(game.rotation, 'horizontal');
+  assert.equal(game.rotate(), true);
+  assert.equal(game.turn, 1);
+  assert.equal(game.rotation, 'vertical');
+  game.setPiece('corner');
+  assert.equal(game.turn, 0);
+  assert.equal(game.rotation, 'horizontal');
+  game.rotate();
+  assert.equal(game.turn, 1);
+  assert.equal(game.rotation, 'vertical');
+  game.rotate();
+  assert.equal(game.turn, 2);
+  assert.equal(game.rotation, 'horizontal');
 });

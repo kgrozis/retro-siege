@@ -40,7 +40,7 @@ Work tracked in [#15 — Manual target lock](https://github.com/kgrozis/retro-si
 
 - [x] Intel before assault reports exact upcoming fleet type/counts and matches actual spawn queue for current difficulty/wave.
 - [x] Intro allows selection of Easy, Normal and Hard. Normal remains baseline; Easy scales enemy HP/damage to 82%/72% and Hard 120%/122%; timers unchanged. Chosen mode survives restart and does not change current game midway through combat.
-- [ ] Difficulty-specific best scores remain independent, including existing normal high-score storage preservation.
+- [x] Difficulty-specific best scores remain independent, including existing normal high-score storage preservation (verified in `tests/game-smoke.cjs`).
 - [x] Report shows actual ships/infantry kills, HP lost (fort plus structures, clamped overkill), earned gold (including wave-clear bonus) and outcome for just-completed battle; verified against deterministic model counters, including defeat, new wave and restart boundaries.
 - [ ] Report/intel and mode selection do not obscure essential touch controls or break planning timing, pause or progress. Text/visual guidance is actionable and readable.
 - [x] Ordinary manual targeting is viable on introductory Easy/Normal waves and Hard conveys increased challenge; no automatic fire fallback introduced.

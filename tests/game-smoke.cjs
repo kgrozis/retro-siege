@@ -279,4 +279,38 @@ assert.equal(Number(hud().wallet),startingGold);
 assert.equal(el('difficulty').value,'easy','Chosen difficulty retained on restart');
 assert.equal(el('difficulty').disabled,false);
 assert.equal(el('difficultyPanel').hidden,false,'Difficulty visible on restart');
-console.log('✓ v0.3 scaled touch coordinates, eight wall footprints, tower and added tools, difficulty retention, cancellation, exact undo and combat lockout verified');
+
+// Verify difficulty-specific high-score localStorage isolation (closes RELEASE_CHECKLIST gap).
+storage.clear();
+el('difficulty').value='normal'; el('difficulty').dispatchEvent({type:'change'});
+el('ready').click();
+liveGame.score=420; tick(.2);
+assert.equal(storage.get('retro-siege.highscore.v1'),'420','Normal saves to legacy highscore key');
+assert.equal(hud().highscore,'420');
+el('restart').click();
+el('difficulty').value='easy'; el('difficulty').dispatchEvent({type:'change'});
+tick(.2);
+assert.equal(hud().highscore,'0','Easy does not inherit Normal highscore');
+el('ready').click();
+liveGame.score=150; tick(.2);
+assert.equal(storage.get('retro-siege.highscore.v1.easy'),'150','Easy saves to isolated key');
+assert.equal(storage.get('retro-siege.highscore.v1'),'420','Normal highscore remains intact');
+el('restart').click();
+el('difficulty').value='hard'; el('difficulty').dispatchEvent({type:'change'});
+tick(.2);
+assert.equal(hud().highscore,'0','Hard highscore starts independent');
+el('difficulty').value='normal'; el('difficulty').dispatchEvent({type:'change'});
+tick(.2);
+assert.equal(hud().highscore,'420','Switching back restores Normal highscore');
+
+// Verify desktop mouse hover updates preview hint without pressing, and keys 5-8 map v0.3 tools.
+el('ready').click();
+el('battlefield').dispatchEvent({type:'pointermove',clientX:viewport.left+315*viewport.width/960,clientY:viewport.top+105*viewport.height/540,pointerId:9,pointerType:'mouse'});
+tick(.2);
+assert.match(hud().hint,/20 gold — Place pair\./,'Mouse hover updates hint preview');
+for (const [key,tool] of [['5','gate'],['6','upgrade'],['7','mortar'],['8','trap']]) {
+  doc.dispatchEvent({type:'keydown',key});
+  assert.equal(liveGame.tool,tool,`Key ${key} selects ${tool}`);
+}
+el('restart').click();
+console.log('✓ v0.3 scaled touch coordinates, eight wall footprints, tower and added tools, difficulty retention, high-score isolation, hover preview, hotkeys 5-8, cancellation, exact undo and combat lockout verified');
