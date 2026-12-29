@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-  <meta name="retro-siege-release" content="0.2.0">
+  <meta name="retro-siege-release" content="0.3.0">
   <meta name="theme-color" content="#101d24">
   <meta name="description" content="Build your fortress, repel the invasion, and hold the coast in Retro Siege. A touch-first arcade defense game.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Retro Siege</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.2.0">
-  <link rel="icon" href="./assets/icon.svg?v=0.2.0" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.2.0">
-  <link rel="stylesheet" href="./styles.css?v=0.2.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.3.0">
+  <link rel="icon" href="./assets/icon.svg?v=0.3.0" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.3.0">
+  <link rel="stylesheet" href="./styles.css?v=0.3.0">
 </head>
 <body>
   <main class="game-shell" aria-label="Retro Siege">
     <header class="command-bar">
-      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.2</span></div>
+      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.3</span></div>
       <div class="phase-panel" role="status">
         <strong id="phase">BUILD</strong><span class="timer" id="timer">0:30</span>
       </div>
@@ -33,7 +33,7 @@
     <section class="battle-area" aria-label="Battlefield">
       <div class="battlefield-frame">
         <div class="canvas-viewport">
-          <canvas id="battlefield" width="960" height="540" aria-label="Coastal battlefield. Use the defense controls below to build or fire." tabindex="0">
+          <canvas id="battlefield" width="960" height="540" aria-label="Coastal battlefield. Build defenses during preparation. During battle tap an enemy to aim all compatible weapons at that enemy." tabindex="0">
             Your browser does not support the game canvas.
           </canvas>
         </div>
@@ -41,23 +41,41 @@
       <p id="orientation" class="orientation">Rotate your device to landscape for the best battlefield view.</p>
     </section>
     <footer class="control-deck">
-      <div class="instruction"><p id="hint" role="status" aria-live="polite">Build your coastal defenses before the attack begins.</p></div>
+      <div class="instruction">
+        <p id="hint" role="status" aria-live="polite">Build your coastal defenses before the attack begins.</p>
+        <p id="target" class="target-status" role="status" aria-live="polite" hidden>Tap enemy to aim</p>
+        <p class="target-guide">Tap an enemy to lock aim. Weapons fire at that target until it's lost; tap again to retarget. Towers target infantry only. Spike traps trigger on contact.</p>
+      </div>
       <div class="touch-controls" aria-label="Game controls">
         <div class="tools" role="group" aria-label="Construction tools">
-          <button type="button" id="wall" class="tool selected" aria-pressed="true" aria-label="Wall, 10 to 30 gold">
-            <span class="tool-icon wall-icon" aria-hidden="true"></span><span class="tool-info"><span>Wall</span><small class="tool-cost">10–30g</small></span>
+          <button type="button" id="wall" class="tool selected" aria-pressed="true" aria-label="Walls, 10 gold per cell">
+            <span class="tool-icon wall-icon" aria-hidden="true"></span><span class="tool-info"><span>Wall</span><small class="tool-cost">10g/cell</small></span>
           </button>
           <button type="button" id="cannon" class="tool" aria-pressed="false" aria-label="Cannon, 55 gold">
             <span class="tool-icon cannon-icon" aria-hidden="true"></span><span class="tool-info"><span>Cannon</span><small class="tool-cost">55g</small></span>
           </button>
-          <button type="button" id="tower" class="tool" aria-pressed="false" aria-label="Archer tower, 40 gold">
+          <button type="button" id="tower" class="tool" aria-pressed="false" aria-label="Archer tower, infantry only, 40 gold">
             <span class="tool-icon tower-icon" aria-hidden="true"></span><span class="tool-info"><span>Tower</span><small class="tool-cost">40g</small></span>
           </button>
           <button type="button" id="repair" class="tool" aria-pressed="false" aria-label="Repair, 10 gold or 20 for fort">
             <span class="tool-icon repair-icon" aria-hidden="true">✚</span><span class="tool-info"><span>Repair</span><small class="tool-cost">10/20g</small></span>
           </button>
-          <button type="button" id="piece" class="tool edit-tool" aria-label="Change wall piece shape, pair">
-            <span class="tool-icon piece-icon" aria-hidden="true">▦</span><span class="tool-info"><span data-label>Pair</span><small>Piece</small></span>
+          <button type="button" id="gate" class="tool" aria-pressed="false" aria-label="Closed gate, 25 gold">
+            <span class="tool-icon gate-icon" aria-hidden="true"></span><span class="tool-info"><span>Gate</span><small class="tool-cost">25g</small></span>
+          </button>
+          <button type="button" id="upgrade" class="tool" aria-pressed="false" aria-label="Fortify selected regular wall, 15 gold">
+            <span class="tool-icon upgrade-icon" aria-hidden="true">⬆</span><span class="tool-info"><span>Fortify</span><small class="tool-cost">15g</small></span>
+          </button>
+          <button type="button" id="mortar" class="tool" aria-pressed="false" aria-label="Mortar, manually aimed area damage, 75 gold">
+            <span class="tool-icon mortar-icon" aria-hidden="true"></span><span class="tool-info"><span>Mortar</span><small class="tool-cost">75g</small></span>
+          </button>
+          <button type="button" id="trap" class="tool" aria-pressed="false" aria-label="Single-use infantry spike trap, 20 gold">
+            <span class="tool-icon trap-icon" aria-hidden="true"></span><span class="tool-info"><span>Trap</span><small class="tool-cost">20g</small></span>
+          </button>
+          <button type="button" id="piece" class="tool edit-tool" data-shape="pair" data-rotation="0" aria-label="Wall piece: Pair, 2 cells, 20 gold. Tap to change.">
+            <span class="tool-icon piece-icon" aria-hidden="true"><span class="piece-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+            <span class="tool-info"><span data-label>Pair</span><small class="tool-cost" data-cost>20g</small></span>
+            <span class="piece-next" aria-hidden="true">›</span>
           </button>
           <button type="button" id="rotate" class="tool edit-tool" aria-label="Rotate current wall piece">
             <span class="tool-icon rotate-icon" aria-hidden="true">↻</span><span class="tool-info"><span>Rotate</span></span>
@@ -67,14 +85,32 @@
           </button>
         </div>
         <div class="actions" role="group" aria-label="Battle actions">
+          <div id="difficultyPanel" class="difficulty-panel">
+            <label for="difficulty">Difficulty</label>
+            <select id="difficulty" name="difficulty" aria-label="Game difficulty">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
           <button type="button" id="restart" class="secondary">Restart</button>
           <button type="button" id="ready" class="primary">To battle <span aria-hidden="true">▶</span></button>
         </div>
       </div>
+      <div class="planning-panels">
+        <details id="intelPanel" class="briefing-panel" hidden>
+          <summary id="intelTitle">Fleet intel</summary>
+          <p id="intel"></p>
+        </details>
+        <details id="reportPanel" class="briefing-panel" hidden>
+          <summary id="reportTitle">Battle report</summary>
+          <p id="report"></p>
+        </details>
+      </div>
     </footer>
   </main>
   <noscript><p class="no-js">Enable JavaScript to play Retro Siege.</p></noscript>
-  <script type="module" src="./src/platform.js?v=0.2.0"></script>
-  <script type="module" src="./src/game.js?v=0.2.0"></script>
+  <script type="module" src="./src/platform.js?v=0.3.0"></script>
+  <script type="module" src="./src/game.js?v=0.3.0"></script>
 </body>
 </html>

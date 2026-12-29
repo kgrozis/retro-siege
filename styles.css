@@ -12,6 +12,7 @@
   -webkit-text-size-adjust:100%;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{margin:0;background:var(--ink);color:var(--text);height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:radial-gradient(ellipse at top,#293c3d 0%,#141f26 70%);touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;appearance:none;-webkit-appearance:none}
@@ -38,13 +39,14 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 .canvas-viewport{width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#14252c}
 #battlefield{display:block;aspect-ratio:16/9;width:100%;height:auto;max-height:100%;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#1b4c6a;image-rendering:pixelated}
 .orientation{display:none;margin:0;text-align:center;font-size:.7rem;color:var(--muted)}
-.control-deck{display:grid;grid-template-columns:1fr;gap:8px}
+.control-deck{display:grid;grid-template-columns:1fr;gap:8px;min-height:0;max-height:45vh;max-height:min(45dvh,350px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:4px}
 .instruction{min-width:0;line-height:1.2}
 #hint{margin:0;text-align:center;font-size:clamp(.72rem,1.6vw,.9rem);color:#c1c8b7;overflow-wrap:anywhere}
 .touch-controls{display:flex;justify-content:space-between;gap:12px;align-items:stretch;min-width:0}
 .tools,.actions{display:flex;gap:8px}
-.tools{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.actions{justify-content:end}
+.tools{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.actions{justify-content:end;align-items:stretch;align-self:stretch}
+#piece{grid-column:span 2}
 .tool,.primary,.secondary{min-height:52px;border:1px solid #526664;border-radius:4px;background:linear-gradient(180deg,#324c4b,#203437);box-shadow:0 3px 0 #080e14;padding:7px 15px;font-size:.86rem;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
 .tool{min-width:0;padding:5px 6px;gap:5px;min-height:54px}.tool-info{display:flex;min-width:0;flex-direction:column;align-items:flex-start;line-height:1.15;gap:3px}.tool-info small{font-size:.65rem;color:var(--muted);font-weight:normal}.tool-info .tool-cost{color:var(--gold)}.edit-tool{background:linear-gradient(180deg,#283f44,#1c3036)}
 .tool.selected,.tool[aria-pressed="true"]{background:linear-gradient(180deg,#776040,#4a4130);border-color:#edc477;color:#fff2cf;box-shadow:0 3px 0 #573d25}
@@ -52,9 +54,56 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 .wall-icon{width:20px;height:16px;background:repeating-linear-gradient(0deg,#a8a596 0 5px,#555b52 5px 6px);border:2px solid #c1b9a3;border-top:0;clip-path:polygon(0 0,26% 0,26% 25%,40% 25%,40% 0,66% 0,66% 25%,79% 25%,79% 0,100% 0,100% 100%,0 100%)}
 .cannon-icon:before{content:"";position:absolute;background:#a9b8b1;border:1px solid #19262b;width:17px;height:7px;left:3px;top:3px;transform:rotate(-20deg);border-radius:1px}
 .cannon-icon:after{content:"";position:absolute;background:#8c7855;border:2px solid #b9ab91;border-radius:50%;width:9px;height:9px;left:3px;top:9px}
+.gate-icon{background:linear-gradient(90deg,#b8ab87 0 17%,#72523e 17% 27%,#c8b385 27% 36%,#6b4734 36% 62%,#c8b385 62% 71%,#72523e 71% 81%,#b8ab87 81%);border:2px solid #91866b;border-radius:2px 2px 0 0}
+.gate-icon:after{content:"";position:absolute;left:3px;right:3px;top:8px;height:2px;background:#d2bd89}
+.upgrade-icon{color:#cbd0ac}
+.mortar-icon:before{content:"";position:absolute;width:12px;height:12px;border:2px solid #b0b9a4;background:#586a68;transform:rotate(-20deg);top:1px;left:4px;border-radius:35% 35% 2px 2px}
+.mortar-icon:after{content:"";position:absolute;bottom:2px;left:2px;right:2px;height:5px;background:#a87b4a;border:1px solid #dcc18e}
+.trap-icon{background:linear-gradient(transparent 65%,#aa8050 65% 90%,transparent 90%);color:#c5b394}
+.trap-icon:before{content:"";position:absolute;inset:2px 1px 3px;background:#c9bda1;clip-path:polygon(0 100%,17% 0,34% 100%,50% 0,66% 100%,83% 0,100% 100%)}
 .tower-icon:before{content:"";position:absolute;inset:4px 2px 1px;background:linear-gradient(90deg,#b7ada0 0 22%,#777b70 22% 75%,#9f9689 75%);clip-path:polygon(0 0,25% 0,25% 22%,40% 22%,40% 0,65% 0,65% 22%,80% 22%,80% 0,100% 0,100% 100%,0 100%)}
 .tower-icon:after{content:"";position:absolute;width:7px;height:2px;top:10px;left:10px;background:#d5bb72;transform:rotate(-30deg);box-shadow:3px -2px 0 #d5bb72}
 .piece-icon,.undo-icon{color:#b3ced4}
+/* Nine tiny masonry cells mirror the exact normalized wall footprint/turn. */
+#piece{position:relative}
+#piece .tool-info{max-width:100%}
+#piece [data-label]{white-space:normal;overflow-wrap:anywhere;text-align:center}
+.piece-next{color:var(--gold);font-size:1.3rem;line-height:1;align-self:center}
+.piece-grid{display:grid;width:100%;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1px}
+.piece-grid i{background:#476067;border:1px solid #506c72;opacity:.43}
+#piece .piece-grid i:nth-child(n){--brick:#d0b17a}
+#piece[data-shape="pair"][data-rotation="0"] i:is(:nth-child(1),:nth-child(2)),
+#piece[data-shape="pair"][data-rotation="1"] i:is(:nth-child(1),:nth-child(4)),
+#piece[data-shape="corner"][data-rotation="0"] i:is(:nth-child(1),:nth-child(2),:nth-child(4)),
+#piece[data-shape="corner"][data-rotation="1"] i:is(:nth-child(1),:nth-child(2),:nth-child(5)),
+#piece[data-shape="corner"][data-rotation="2"] i:is(:nth-child(2),:nth-child(4),:nth-child(5)),
+#piece[data-shape="corner"][data-rotation="3"] i:is(:nth-child(1),:nth-child(4),:nth-child(5)),
+#piece[data-shape="single"] i:nth-child(1),
+#piece[data-shape="straight3"][data-rotation="0"] i:is(:nth-child(1),:nth-child(2),:nth-child(3)),
+#piece[data-shape="straight3"][data-rotation="1"] i:is(:nth-child(1),:nth-child(4),:nth-child(7)),
+#piece[data-shape="square"] i:is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(5)),
+#piece[data-shape="junction"][data-rotation="0"] i:is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(5)),
+#piece[data-shape="junction"][data-rotation="1"] i:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(8)),
+#piece[data-shape="junction"][data-rotation="2"] i:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6)),
+#piece[data-shape="junction"][data-rotation="3"] i:is(:nth-child(1),:nth-child(4),:nth-child(5),:nth-child(7)),
+#piece[data-shape="stagger"][data-rotation="0"] i:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)),
+#piece[data-shape="stagger"][data-rotation="1"] i:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(7)),
+#piece[data-shape="cross"] i:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8)){background:var(--brick);border-color:#f5d792;opacity:1}
+.target-status{margin:5px 0 0;padding:5px 8px;background:#253a3e;border:1px solid #61745d;border-radius:3px;text-align:center;font-weight:900;color:#f2cf7e;font-size:clamp(.72rem,1.6vw,.9rem);overflow-wrap:anywhere}
+.target-guide{display:none;margin:4px 0 0;color:var(--muted);font-size:.72rem;text-align:center}
+.target-status:not([hidden]) + .target-guide{display:block}
+/* The player only needs settings/target instructions and battle actions outside planning. */
+.control-deck:has(#target:not([hidden])) .tools,.control-deck:has(#difficultyPanel:not([hidden])) .tools{display:none}
+.control-deck:has(#target:not([hidden])) .touch-controls,.control-deck:has(#difficultyPanel:not([hidden])) .touch-controls{justify-content:center}
+.difficulty-panel{display:flex;align-items:center;gap:6px;padding:2px 3px}
+.difficulty-panel label{font-size:.75rem;color:var(--muted)}
+#difficulty{min-height:44px;min-width:88px;padding:6px 8px;border:1px solid #758775;border-radius:4px;background:#22383d;color:var(--text);font:inherit;font-size:16px;font-weight:bold;touch-action:manipulation}
+.planning-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.planning-panels:has(.briefing-panel[hidden]):not(:has(.briefing-panel:not([hidden]))){display:none}
+.briefing-panel{min-width:0;background:#1b2d31;border:1px solid var(--line);border-radius:4px;color:#c7d1c2}
+.briefing-panel summary{display:list-item;min-height:44px;padding:12px 9px;cursor:pointer;font-size:.75rem;font-weight:bold;color:var(--gold);touch-action:manipulation;user-select:none}
+.briefing-panel p{margin:0;padding:6px 9px 10px;white-space:pre-line;overflow-wrap:anywhere;font-size:.75rem;line-height:1.35}
+.planning-panels:has(.briefing-panel[open]:not([hidden])){align-items:start}
 .repair-icon{color:#acd1a0}
 .rotate-icon{color:#b3ced4}
 .primary{min-width:136px;background:linear-gradient(180deg,#d6a85c,#a46c2f);color:#172321;border-color:#f2d08c;box-shadow:0 3px 0 #704923;font-weight:900}
@@ -70,6 +119,7 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
   .tool{min-width:0;padding:4px 2px;gap:2px;font-size:.75rem;flex-direction:column}
   .tool-info{align-items:center;gap:2px}
   .tool-info small{font-size:.61rem}
+  #piece .piece-next{position:absolute;right:4px;top:5px;font-size:1rem}
   .primary,.secondary{padding:6px 10px}
   .primary{min-width:100px}
 }
@@ -100,12 +150,15 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
   .stats{order:4;width:100%;margin:0;justify-content:space-between;padding:6px 2px;border-top:1px solid var(--line)}
   .stat dt{font-size:.63rem}
   .orientation{display:block}
-  .control-deck{gap:8px}
+  .control-deck{gap:8px;max-height:48dvh}
   .touch-controls{flex-direction:column}
+  .actions{order:-1}
+  .difficulty-panel{flex:1;flex-wrap:wrap}
+  .difficulty-panel label{font-size:.67rem}
   .tools{grid-template-columns:repeat(4,minmax(0,1fr))}
   .tools,.actions{gap:6px}
   .tool{flex-direction:column;min-width:44px;min-height:56px;font-size:.75rem;padding:5px 2px;gap:3px}
-  #undo{grid-column:span 2}
+  #piece{grid-column:span 2}
   .actions .primary{flex:1}
   .actions .secondary{min-width:85px}
 }
@@ -121,20 +174,31 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
    actions) in a thumb-friendly side deck, preserving battlefield height.
    The deck may scroll on very short dynamic Safari viewports; the canvas never does. */
 @media(orientation:landscape) and (max-height:500px) and (min-width:500px){
-  .game-shell{grid-template-columns:minmax(0,1fr) minmax(154px,20vw);grid-template-rows:auto minmax(0,1fr);column-gap:8px}
+  .game-shell{grid-template-columns:minmax(0,1fr) minmax(160px,21vw);grid-template-rows:auto minmax(0,1fr);column-gap:8px}
   .command-bar{grid-column:1/-1}
   .battle-area{grid-column:1;grid-row:2}
-  .control-deck{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:4px}
-  .instruction{padding:3px 2px;flex:0 0 auto}
+  .control-deck{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:5px;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:4px}
+  .instruction{padding:3px 2px;flex:0 0 auto;order:1;position:sticky;top:49px;z-index:1;background:var(--ink)}
   #hint{text-align:left;font-size:.67rem;line-height:1.25}
-  .touch-controls{flex-direction:column;justify-content:space-between;gap:6px;flex:1 0 auto}
-  .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start;flex:0}
+  .touch-controls{display:contents}
+  .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start;flex:0 0 auto;order:2}
   .tool{min-width:44px;min-height:46px;padding:2px 1px;flex-direction:column;gap:1px;font-size:.67rem}
   .tool-info{align-items:center;gap:1px}
   .tool-info small{font-size:.58rem}
   .tool-icon{transform:scale(.83);height:16px;line-height:16px}
-  #undo{grid-column:span 3}
-  .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:5px}
+  #piece{grid-column:span 2;order:-1}
+  #rotate{order:-1}
+  #undo{grid-column:auto}
+  .target-status,.target-guide{text-align:left;font-size:.67rem}
+  .target-status{padding:5px 4px}
+  .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:5px;position:sticky;top:0;order:0;z-index:2;background:var(--ink);padding:1px 0 4px;flex:0 0 auto}
+  .control-deck:has(#difficultyPanel:not([hidden])) .instruction{position:static}
+  .difficulty-panel{grid-column:1/-1;justify-content:space-between;gap:3px}
+  .difficulty-panel label{font-size:.66rem}
+  #difficulty{min-width:84px;font-size:16px;padding:4px 5px}
+  .planning-panels{grid-template-columns:1fr;order:3;flex:0 0 auto;gap:4px}
+  .briefing-panel summary{font-size:.7rem;padding:12px 7px}
+  .briefing-panel p{font-size:.67rem;padding:5px 7px}
   .primary,.secondary{min-width:44px;padding:4px 2px;font-size:.68rem}
 }
 @media(orientation:landscape) and (max-height:300px){

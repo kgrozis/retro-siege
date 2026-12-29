@@ -15,7 +15,7 @@ function makeElement(id) {
   const attrs = new Map();
   const classes = new Set();
   const e = {
-    id, textContent: '', innerHTML: '', disabled: false, hidden: false, width: 960, height: 540,
+    id, textContent: '', innerHTML: '', value: '', disabled: false, hidden: false, width: 960, height: 540,
     clientWidth:960,clientHeight:540,offsetWidth:960,offsetHeight:540, style:{},dataset:{},
     classList: {
       add:(...x)=>x.forEach(v=>classes.add(v)), remove:(...x)=>x.forEach(v=>classes.delete(v)),
@@ -64,6 +64,29 @@ sandbox.window=sandbox; sandbox.self=sandbox; sandbox.globalThis=sandbox;
 vm.createContext(sandbox);
 vm.runInContext(source.replace(/^export /gm, ''),sandbox,{filename:'src/game.js'});
 doc.dispatchEvent({type:'DOMContentLoaded'});
+// Observe the real model used by actual DOM handlers without shipping a debug API.
+vm.runInContext(`
+  const qaAdvance = SiegeGame.prototype.advance;
+  SiegeGame.prototype.advance = function(...args) {
+    globalThis.__qaGame = this;
+    return qaAdvance.apply(this,args);
+  };
+`,sandbox);
+// Verify that the footprint icon CSS matches every normalized model orientation,
+// not merely that each piece has some CSS rule.
+const modelFootprints = JSON.parse(vm.runInContext(`JSON.stringify(WALL_PIECES.flatMap(piece =>
+  Array.from({length: WALL_SHAPES[piece].rotations}, (_,turn) => ({
+    piece, turn, cells: wallOffsets(piece,turn).map(([x,y])=>y*3+x+1).sort((a,b)=>a-b)
+  }))))`,sandbox));
+const previewStyles = fs.readFileSync(path.join(__dirname, '../styles.css'),'utf8');
+for (const footprint of modelFootprints) {
+  const selectorLines = previewStyles.split('\n').filter(line => line.startsWith(`#piece[data-shape="${footprint.piece}"]`));
+  const line = selectorLines.find(line => line.includes(`[data-rotation="${footprint.turn}"]`) || !line.includes('[data-rotation='));
+  assert.ok(line,`Missing miniature footprint for ${footprint.piece} turn ${footprint.turn}`);
+  const cells = [...line.matchAll(/:nth-child\((\d+)\)/g)].map(match=>Number(match[1])).sort((a,b)=>a-b);
+  assert.deepEqual(cells,footprint.cells,`Incorrect preview footprint for ${footprint.piece} turn ${footprint.turn}`);
+}
+console.log('✓ All 17 normalized shape/turn combinations match miniature CSS preview');
 function tick(seconds=1){const steps=Math.round(seconds*60);for(let i=0;i<steps;i++){now+=1000/60;const next=scheduled;scheduled=new Map();for(const fn of next.values())fn(now);}}
 function touch(type,x,y,id=1){
   el('battlefield').dispatchEvent({type,clientX:viewport.left+x*viewport.width/960,
@@ -79,10 +102,20 @@ console.log('Initial HUD',hud());
 // Verify the actual DOM-to-game touch/control wiring with deterministic screen coordinates.
 assert.equal(hud().phase, 'READY');
 assert.equal(hud().wallet, '180');
+assert.equal(el('difficulty').value,'normal','Default intro difficulty');
+assert.equal(el('difficultyPanel').hidden,false);
+assert.equal(el('intelPanel').hidden,false,'Upcoming fleet intel displayed before battle');
+assert.match(el('intel').textContent,/Wave 1.*5 ships/);
+assert.equal(el('target').hidden,true);
 tick(2); assert.equal(hud().timer, '0:36', 'Intro clock does not run');
 el('ready').click();
 assert.equal(hud().phase, 'BUILD');
 assert.equal(hud().timer, '0:36');
+const liveGame = sandbox.__qaGame;
+assert.ok(liveGame,'Actual mounted game instance captured via Begin');
+assert.equal(el('difficulty').disabled,true,'Difficulty cannot change during planning');
+assert.equal(el('difficultyPanel').hidden,true);
+assert.equal(el('intelPanel').hidden,false);
 point(315, 105); // empty inland cells
 assert.equal(hud().wallet, '160', 'Touch wall pair placement spends gold');
 point(900, 120);
@@ -102,18 +135,62 @@ const pausedTimer=hud().timer;tick(3);assert.equal(hud().timer,pausedTimer,'Paus
 el('pause').click(); assert.equal(hud().phase,'BUILD');
 el('ready').click(); assert.equal(hud().phase,'DEFEND');
 assert.equal(el('wall').disabled,true,'Construction disabled during battle');
-tick(.45);point(925,270); tick(2);
+assert.equal(el('intelPanel').hidden,true,'Scout panel hides during combat');
+assert.equal(el('target').hidden,false,'Combat target status is visible');
+assert.match(el('target').textContent,/Tap enemy to aim/);
+const launched = [];
+const actualFire = liveGame.fire;
+liveGame.fire = function(...args){if(args[4])launched.push(args[2].id);return actualFire.apply(this,args);};
+tick(4);
+assert.ok(liveGame.enemies.length > 0,'Enemies exist during idle combat');
+assert.equal(liveGame.target,null,'No automatic target acquisition');
+assert.equal(launched.length,0,'No friendly shots before an explicit enemy tap');
+const first = liveGame.enemies.find(enemy=>enemy.x>0&&enemy.x<960&&enemy.hp>0);
+assert.ok(first,'Visible enemy available for direct touch selection');
+touch('pointerdown',first.x,first.y);touch('pointercancel',first.x,first.y);
+assert.equal(liveGame.target,null,'Cancelled combat touch does not target');
+drag(first.x,first.y,first.x-110,first.y);
+assert.equal(liveGame.target,null,'Combat drag is not a completed targeting tap');
+point(first.x,first.y);
+assert.equal(liveGame.target,first.id,'Tap locks exactly the touched enemy');
+assert.match(el('target').textContent,/Scout.*Locked/);
+tick(.25);
+assert.ok(launched.length>0,'Eligible guns fire when target explicitly selected');
+assert.ok(launched.every(id=>id===first.id),'All launched weapons target the selected enemy only');
+// Deterministically remove the selected enemy while other ships remain/arrive;
+// verify touch lock invalidation does not automatically switch to another ship.
+liveGame.damageEnemy(first,10000);
+const shotsWhenLost=launched.length;
+tick(4);
+assert.ok(liveGame.enemies.some(enemy=>enemy.hp>0),'Another enemy exists after target loss');
+assert.equal(liveGame.target,null,'Lost target does not auto-switch');
+assert.equal(launched.length,shotsWhenLost,'No new friendly shots after losing target');
+assert.match(el('target').textContent,/Tap enemy to aim/);
+const second=liveGame.enemies.find(enemy=>enemy.hp>0&&enemy.x<960&&enemy.x>0);
+assert.ok(second,'Second enemy visible');
+point(second.x,second.y);
+assert.equal(liveGame.target,second.id,'Explicit retap locks another enemy');
+point(80,70);
+assert.equal(liveGame.target,null,'Empty tap clears aim');
 assert.notEqual(hud().timer,'0:48','Combat clock advances');
 doc.hidden=true;doc.dispatchEvent({type:'visibilitychange'});assert.equal(hud().phase,'PAUSED');
 doc.hidden=false;doc.dispatchEvent({type:'visibilitychange'});el('pause').click();assert.equal(hud().phase,'DEFEND');
 tick(48);
 assert.ok(hud().wave!=='1' || hud().phase==='GAME OVER', 'Combat advances wave or ends game');
+assert.ok(liveGame.lastReport,'Battle completion creates a report');
+assert.equal(el('reportPanel').hidden,false,'Battle report visible after completion');
+assert.match(el('report').textContent,/Ships sunk:.*Infantry defeated:/);
+assert.match(el('report').textContent,/Damage taken:/);
+assert.match(el('report').textContent,/Gold earned:/);
 el('restart').click(); assert.equal(hud().phase,'READY');assert.equal(hud().wallet,'180');assert.equal(hud().fort,'100%');
-console.log('✓ Simulated touch placement/rotation/rejection, gold, pause, combat, visibility and restart verified');
+console.log('✓ Simulated touch construction, manual target-only fire, no auto-switch, report, pause, visibility and restart verified');
 
 // v0.2 regression: use a second viewport geometry to check actual pointer mapping
 // after rotation/resizing. Verify the new controls, invalid placement, and undo.
 viewport.left=8; viewport.top=84; viewport.width=336; viewport.height=189;
+el('difficulty').value='easy';
+el('difficulty').dispatchEvent({type:'change'});
+assert.equal(liveGame.difficulty,'easy','Touch-friendly intro difficulty selection');
 el('ready').click();
 assert.equal(hud().phase,'BUILD');
 const startingGold=Number(hud().wallet);
@@ -140,7 +217,28 @@ assert.equal(el('rotate').disabled,true,'Single tile does not need orientation')
 point(315,105);
 assert.equal(Number(hud().wallet),startingGold-10,'Single wall costs 10 gold');
 el('undo').click();
+// Cycle the additional five original footprints; validate visible cost/rotation
+// and actual touch placement + complete undo on each.
+for (const [shape,cost,rotatable] of [
+  ['straight3',30,true],['square',40,false],['junction',40,true],
+  ['stagger',40,true],['cross',50,false]
+]) {
+  el('piece').click();
+  assert.equal(el('piece').getAttribute('data-shape'),shape);
+  assert.equal(el('piece').querySelector('[data-cost]').textContent,cost+'g');
+  assert.equal(el('piece').getAttribute('data-rotation'),'0');
+  assert.equal(el('rotate').disabled,!rotatable);
+  if(rotatable){
+    el('rotate').click();
+    assert.equal(el('piece').getAttribute('data-rotation'),'1','Mini preview reflects rotation');
+  }
+  point(315,105);
+  assert.equal(Number(hud().wallet),startingGold-cost,`${shape} exact footprint price`);
+  el('undo').click();
+  assert.equal(Number(hud().wallet),startingGold,`${shape} complete touch undo`);
+}
 el('piece').click();
+assert.equal(el('piece').getAttribute('data-shape'),'pair');
 assert.equal(el('rotate').disabled,false,'Pair restored');
 el('tower').click();
 point(375,225);
@@ -152,11 +250,33 @@ el('undo').click();
 assert.equal(Number(hud().wallet),startingGold,'Undo removes tower and refunds gold');
 point(375,225);
 assert.equal(Number(hud().wallet),startingGold-towerSpent,'Tower can be rebuilt on the freed tile');
+el('undo').click();
+for (const [tool,cost,type] of [['gate',25,'gate'],['mortar',75,'mortar'],['trap',20,'trap']]) {
+  el(tool).click();
+  assert.equal(el(tool).getAttribute('aria-pressed'),'true');
+  point(375,225);
+  assert.equal(Number(hud().wallet),startingGold-cost,`${tool} touch placement exact cost`);
+  assert.equal(liveGame.structures.get('12,7').type,type);
+  el('undo').click();
+  assert.equal(Number(hud().wallet),startingGold,`${tool} touch undo refunds gold`);
+  assert.equal(liveGame.structures.has('12,7'),false);
+}
+el('upgrade').click();
+point(285,165); // original regular wall in grid cell 9,5
+assert.equal(Number(hud().wallet),startingGold-15,'Upgrade touch action charges 15g');
+assert.equal(liveGame.structures.get('9,5').type,'fortified');
+el('undo').click();
+assert.equal(Number(hud().wallet),startingGold);
+assert.equal(liveGame.structures.get('9,5').type,'wall');
 el('ready').click();
 assert.equal(hud().phase,'DEFEND');
 assert.equal(el('undo').disabled,true,'Cannot undo during battle');
 assert.equal(el('tower').disabled,true,'Tower placement disabled during battle');
+for(const tool of ['gate','upgrade','mortar','trap']) assert.equal(el(tool).disabled,true,`${tool} disabled during battle`);
 el('restart').click();
 assert.equal(hud().phase,'READY');
 assert.equal(Number(hud().wallet),startingGold);
-console.log('✓ v0.2 scaled touch coordinates, cancellation, construction, tower, invalid placement, undo and combat lockout verified');
+assert.equal(el('difficulty').value,'easy','Chosen difficulty retained on restart');
+assert.equal(el('difficulty').disabled,false);
+assert.equal(el('difficultyPanel').hidden,false,'Difficulty visible on restart');
+console.log('✓ v0.3 scaled touch coordinates, eight wall footprints, tower and added tools, difficulty retention, cancellation, exact undo and combat lockout verified');

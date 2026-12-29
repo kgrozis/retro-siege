@@ -6,8 +6,37 @@ export const WIDTH = 960;
 export const HEIGHT = 540;
 export const CELL = 30;
 export const FORT = Object.freeze({ x: 174, y: 270, hp: 100 });
-export const COST = Object.freeze({ wall: 20, wallSingle: 10, wallCorner: 30, cannon: 55, tower: 40, repair: 10, fortRepair: 20 });
-export const WALL_PIECES = Object.freeze(['pair', 'corner', 'single']);
+export const COST = Object.freeze({ wallCell: 10, wall: 20, wallSingle: 10, wallCorner: 30, cannon: 55, tower: 40, upgrade: 15, gate: 25, mortar: 75, trap: 20, repair: 10, fortRepair: 20 });
+// Reusable fortification modules: every occupied cell costs the same.
+const wallShape = (label, rotations, offsets) => Object.freeze({
+  label, rotations, offsets: Object.freeze(offsets.map(p => Object.freeze(p))),
+});
+export const WALL_SHAPES = Object.freeze({
+  pair: wallShape('Pair', 2, [[0, 0], [1, 0]]),
+  corner: wallShape('Corner', 4, [[0, 0], [1, 0], [0, 1]]),
+  single: wallShape('Single', 1, [[0, 0]]),
+  straight3: wallShape('Line 3', 2, [[0, 0], [1, 0], [2, 0]]),
+  square: wallShape('Square', 1, [[0, 0], [1, 0], [0, 1], [1, 1]]),
+  junction: wallShape('T-junction', 4, [[0, 0], [1, 0], [2, 0], [1, 1]]),
+  stagger: wallShape('Stagger', 2, [[0, 0], [1, 0], [1, 1], [2, 1]]),
+  cross: wallShape('Cross', 1, [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]]),
+});
+export const WALL_PIECES = Object.freeze(Object.keys(WALL_SHAPES));
+export function wallOffsets(piece, turn = 0) {
+  const shape = WALL_SHAPES[piece];
+  if (!WALL_PIECES.includes(piece) || !Number.isInteger(turn)) throw new RangeError('Invalid wall footprint or rotation');
+  const rotations = ((turn % shape.rotations) + shape.rotations) % shape.rotations;
+  let offsets = shape.offsets.map(([x, y]) => [x, y]);
+  for (let i = 0; i < rotations; i++) offsets = offsets.map(([x, y]) => [-y, x]);
+  const minX = Math.min(...offsets.map(p => p[0])), minY = Math.min(...offsets.map(p => p[1]));
+  // All orientations use the top-left bounding-box anchor and row-major ordering.
+  return offsets.map(([x, y]) => [x - minX, y - minY]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+}
+export const DIFFICULTIES = Object.freeze({
+  easy: Object.freeze({ hp: .82, damage: .72, label: 'Easy' }),
+  normal: Object.freeze({ hp: 1, damage: 1, label: 'Normal' }),
+  hard: Object.freeze({ hp: 1.2, damage: 1.22, label: 'Hard' }),
+});
 export const PHASE_TIME = Object.freeze({ build: 36, combat: 48 });
 const rows = 18, cols = 32;
 const palette = {
@@ -33,10 +62,13 @@ export const ENEMY_TYPES = Object.freeze({
 });
 const typeData = ENEMY_TYPES;
 const isInfantry = e => typeData[e.type]?.role === 'infantry';
-const names = { wall: 'Wall', cannon: 'Cannon', tower: 'Archer tower' };
+const names = { wall: 'Wall', fortified: 'Fortified wall', gate: 'Gate', cannon: 'Cannon', tower: 'Archer tower', mortar: 'Mortar', trap: 'Spike trap' };
+const isBarrier = s => ['wall', 'fortified', 'gate'].includes(s.type);
+const isBlocking = s => s.type !== 'trap';
 const weaponStats = Object.freeze({
   cannon: { range: 800, damage: 22, reload: 1.45, kind: 'shell' },
   tower: { range: 170, damage: 13, reload: .85, kind: 'arrow' },
+  mortar: { range: 930, damage: 36, reload: 3.1, kind: 'mortar' },
 });
 export function fleetForWave(wave) {
   const patterns = [
@@ -51,8 +83,9 @@ export function fleetForWave(wave) {
 const fortCell = (c, r) => c >= 4 && c <= 7 && r >= 7 && r <= 10;
 
 export class SiegeGame {
-  constructor({ random = Math.random } = {}) {
+  constructor({ random = Math.random, difficulty = 'normal' } = {}) {
     this.random = random;
+    this.difficulty = Object.keys(DIFFICULTIES).includes(difficulty) ? difficulty : 'normal';
     this.reset();
   }
 
@@ -61,6 +94,8 @@ export class SiegeGame {
     this.paused = false;
     this.wave = 1;
     this.coins = 180;
+    this.battle = null;
+    this.lastReport = null;
     this.score = 0;
     this.fortHp = FORT.hp;
     this.time = PHASE_TIME.build;
@@ -86,10 +121,46 @@ export class SiegeGame {
   }
 
   addStructure(type, c, r) {
-    const maxHp = type === 'wall' ? 46 : type === 'tower' ? 41 : 58;
+    const maxHp = ({ wall: 46, fortified: 80, gate: 85, tower: 41, cannon: 58, mortar: 58, trap: 1 })[type];
     const item = { ...center(c, r), type, col: c, row: r, hp: maxHp, maxHp, cooldown: 0, angle: 0 };
     this.structures.set(key(c, r), item);
     return item;
+  }
+
+  setDifficulty(difficulty) {
+    if (this.phase !== 'intro' || !Object.keys(DIFFICULTIES).includes(difficulty)) return false;
+    this.difficulty = difficulty;
+    return true;
+  }
+
+  waveIntel() {
+    const fleet = fleetForWave(this.wave);
+    const counts = {};
+    for (const type of fleet) counts[type] = (counts[type] || 0) + 1;
+    return { wave: this.wave, total: fleet.length, counts };
+  }
+
+  startReport() {
+    this.battle = {
+      wave: this.wave, difficulty: this.difficulty, shipsSunk: 0, infantryDefeated: 0,
+      fortDamage: 0, defenseDamage: 0, damageTaken: 0, goldEarned: 0, outcome: null,
+    };
+  }
+
+  reportDamage(amount, kind) {
+    if (this.phase !== 'combat' || !this.battle) return;
+    this.battle.damageTaken += amount;
+    this.battle[kind === 'fort' ? 'fortDamage' : 'defenseDamage'] += amount;
+  }
+
+  finishReport(outcome) {
+    if (!this.battle) return;
+    this.lastReport = Object.freeze({ ...this.battle, outcome });
+    this.battle = null;
+  }
+
+  enemyDamage(type) {
+    return Math.max(1, Math.round(typeData[type].damage * DIFFICULTIES[this.difficulty].damage));
   }
 
   startBuild() {
@@ -101,7 +172,7 @@ export class SiegeGame {
     this.aimed = false;
     this.tool = 'wall';
     this.history.length = 0;
-    this.say(this.wave === 1 ? 'Build walls between the fortress and sea. Add cannons to strengthen your guns.' : 'Reinforce your defenses. Archer towers automatically shoot landed troops.', 5);
+    this.say(this.wave === 1 ? 'Build walls between the fortress and sea. Add cannons to strengthen your guns.' : 'Reinforce your defenses. Archer towers shoot selected landed troops.', 5);
   }
 
   startCombat() {
@@ -112,6 +183,7 @@ export class SiegeGame {
     this.target = null;
     this.aimed = false;
     this.history.length = 0;
+    this.startReport();
     const gap = Math.max(1.45, 3.3 - this.wave * .12);
     let arrival = .35, previousY = null;
     this.spawnQueue = fleetForWave(this.wave).map((type, i) => {
@@ -123,7 +195,7 @@ export class SiegeGame {
       previousY = y;
       return { at: arrival, type, y };
     });
-    this.say('Tap an enemy to focus cannon fire. Your guns keep firing at new targets.', 5);
+    this.say('Tap an enemy to aim. Retarget after each kill; towers hit infantry only.', 5);
     return true;
   }
 
@@ -137,39 +209,52 @@ export class SiegeGame {
 
   say(message, duration = 2.4) { this.message = message; this.messageTime = duration; }
   setTool(tool) {
-    if (this.phase !== 'build' || this.paused || !['wall', 'cannon', 'tower', 'repair'].includes(tool)) return false;
+    if (this.phase !== 'build' || this.paused || !['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap'].includes(tool)) return false;
     this.tool = tool;
     this.say(this.toolHint(), 3.5);
     return true;
   }
 
   toolHint() {
-    if (this.tool === 'wall') return 'Wall ' + this.piece + ': ' + this.buildCost() + ' gold. Drag to position; Piece and Rotate change shape.';
+    if (this.tool === 'wall') return 'Wall ' + WALL_SHAPES[this.piece].label + ': ' + this.buildCost() + ' gold. Drag to position; Piece and Rotate change shape.';
     if (this.tool === 'cannon') return 'Cannon: 55 gold. Place on inland ground; tap enemies to focus fire.';
-    if (this.tool === 'tower') return 'Archer tower: 40 gold. Automatically shoots nearby infantry, not ships.';
+    if (this.tool === 'tower') return 'Archer tower: 40 gold. Shoots selected infantry in range, not ships.';
+    if (this.tool === 'upgrade') return 'Fortify: 15 gold. Tap a regular wall to reinforce it to 80 HP.';
+    if (this.tool === 'gate') return 'Gate barricade: 25 gold. Strong closed defense (85 HP).';
+    if (this.tool === 'mortar') return 'Mortar: 75 gold. Long-range manual targeting, splash hits nearby enemies.';
+    if (this.tool === 'trap') return 'Spike trap: 20 gold. Single-use, triggers when infantry touch it.';
     return 'Repair: 10 gold (fortress: 20). Tap a damaged structure.';
   }
 
   buildCost(c, r) {
-    if (this.tool === 'wall') return this.piece === 'single' ? COST.wallSingle : this.piece === 'corner' ? COST.wallCorner : COST.wall;
+    if (this.tool === 'wall') return WALL_SHAPES[this.piece].offsets.length * COST.wallCell;
     if (this.tool === 'repair') return fortCell(c, r) ? COST.fortRepair : COST.repair;
     return COST[this.tool];
   }
 
-  cyclePiece() {
-    if (this.phase !== 'build' || this.tool !== 'wall' || this.paused) return false;
-    this.piece = WALL_PIECES[(WALL_PIECES.indexOf(this.piece) + 1) % WALL_PIECES.length];
+  setPiece(piece) {
+    if (this.phase !== 'build' || this.tool !== 'wall' || this.paused || !WALL_PIECES.includes(piece)) return false;
+    if (this.piece === piece) return true;
+    this.piece = piece;
     this.turn = 0;
     this.rotation = 'horizontal';
     this.say(this.toolHint());
     return true;
   }
 
+  cyclePiece() {
+    return this.setPiece(WALL_PIECES[(WALL_PIECES.indexOf(this.piece) + 1) % WALL_PIECES.length]);
+  }
+
+  canRotate() {
+    return this.phase === 'build' && this.tool === 'wall' && !this.paused && WALL_SHAPES[this.piece].rotations > 1;
+  }
+
   rotate() {
-    if (this.phase !== 'build' || this.tool !== 'wall' || this.piece === 'single' || this.paused) return false;
-    this.turn = (this.turn + 1) % (this.piece === 'corner' ? 4 : 2);
+    if (!this.canRotate()) return false;
+    this.turn = (this.turn + 1) % WALL_SHAPES[this.piece].rotations;
     this.rotation = this.turn % 2 ? 'vertical' : 'horizontal';
-    this.say('Rotated wall ' + this.piece + '.');
+    this.say('Rotated wall ' + WALL_SHAPES[this.piece].label + '.');
     return true;
   }
 
@@ -185,6 +270,9 @@ export class SiegeGame {
       if (structure) structure.hp = entry.hp;
     } else if (entry.action === 'fortRepair') {
       this.fortHp = entry.hp;
+    } else if (entry.action === 'upgrade') {
+      const structure = this.structures.get(entry.key);
+      if (structure) Object.assign(structure, { type: entry.type, hp: entry.hp, maxHp: entry.maxHp });
     }
     this.coins += entry.cost;
     this.say('Undone — ' + entry.cost + ' gold refunded.');
@@ -198,14 +286,7 @@ export class SiegeGame {
   }
 
   placementCells(c, r) {
-    let offsets = [[0, 0]];
-    if (this.tool === 'wall') {
-      if (this.piece === 'pair') offsets = this.rotation === 'horizontal' ? [[0, 0], [1, 0]] : [[0, 0], [0, 1]];
-      if (this.piece === 'corner') offsets = [
-        [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, 1]],
-        [[1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1]],
-      ][this.turn];
-    }
+    const offsets = this.tool === 'wall' ? wallOffsets(this.piece, this.turn) : [[0, 0]];
     return offsets.map(([dc, dr]) => [c + dc, r + dr]);
   }
 
@@ -216,6 +297,12 @@ export class SiegeGame {
     const valid = reason => ({ ok: true, cost, cells, reason });
     if (this.phase !== 'build' || this.paused) return invalid('Planning only');
     if (!Number.isInteger(c) || !Number.isInteger(r)) return invalid('Choose a grid cell');
+    if (this.tool === 'upgrade') {
+      const s = this.structures.get(key(c, r));
+      if (!s || s.type !== 'wall') return invalid('Select a regular wall');
+      if (this.coins < cost) return invalid('Need ' + cost + ' gold');
+      return valid('Fortify wall');
+    }
     if (this.tool === 'repair') {
       const hp = fortCell(c, r) ? this.fortHp : this.structures.get(key(c, r))?.hp;
       const maxHp = fortCell(c, r) ? FORT.hp : this.structures.get(key(c, r))?.maxHp;
@@ -230,7 +317,7 @@ export class SiegeGame {
       if (this.structures.has(key(cc, rr))) return invalid('Cell occupied');
     }
     if (this.coins < cost) return invalid('Need ' + cost + ' gold');
-    return valid('Place ' + (this.tool === 'wall' ? this.piece : names[this.tool].toLowerCase()));
+    return valid('Place ' + (this.tool === 'wall' ? WALL_SHAPES[this.piece].label.toLowerCase() : names[this.tool].toLowerCase()));
   }
 
   canPlace(c, r) {
@@ -240,6 +327,7 @@ export class SiegeGame {
   place(c, r) {
     if (this.phase !== 'build' || this.paused) return false;
     if (this.tool === 'repair') return this.repair(c, r);
+    if (this.tool === 'upgrade') return this.upgrade(c, r);
     const result = this.placementResult(c, r);
     if (!result.ok) { this.say(result.reason + '. (' + result.cost + ' gold)'); return false; }
     this.coins -= result.cost;
@@ -251,6 +339,22 @@ export class SiegeGame {
     }
     this.history.push({ action: 'place', keys, cost: result.cost });
     this.say(this.tool === 'wall' ? 'Walls reinforced.' : names[this.tool] + ' ready.');
+    return true;
+  }
+
+  upgrade(c, r) {
+    if (this.phase !== 'build' || this.paused || this.tool !== 'upgrade') return false;
+    const result = this.placementResult(c, r);
+    if (!result.ok) { this.say(result.reason + '. (' + result.cost + ' gold)'); return false; }
+    const k = key(c, r), wall = this.structures.get(k);
+    this.history.push({ action: 'upgrade', key: k, type: wall.type, hp: wall.hp, maxHp: wall.maxHp, cost: result.cost });
+    this.coins -= result.cost;
+    const missingHp = wall.maxHp - wall.hp;
+    wall.type = 'fortified';
+    wall.maxHp = 80;
+    wall.hp = Math.max(1, wall.maxHp - missingHp);
+    this.burst(wall.x, wall.y, palette.gold, 9);
+    this.say('Wall fortified.');
     return true;
   }
 
@@ -276,7 +380,7 @@ export class SiegeGame {
 
   spawn(type, x, y) {
     const stats = typeData[type];
-    const scale = 1 + Math.min(1.5, (this.wave - 1) * .085);
+    const scale = (1 + Math.min(1.5, (this.wave - 1) * .085)) * DIFFICULTIES[this.difficulty].hp;
     const e = {
       id: ++this.idSeq, type, x, y, maxHp: Math.round(stats.hp * scale), hp: Math.round(stats.hp * scale),
       cooldown: 1.5 + this.random() * 2.2, angle: Math.PI, bob: this.random() * Math.PI * 2,
@@ -286,21 +390,52 @@ export class SiegeGame {
     return e;
   }
 
+  clearTarget(message) {
+    this.target = null;
+    this.aimed = false;
+    if (message) this.say(message, 2.5);
+  }
+
+  lockedTarget() {
+    if (this.phase !== 'combat' || this.target === null) return null;
+    return this.enemies.find(e => e.id === this.target && e.hp > 0) ?? null;
+  }
+
+  weaponCoverage(target) {
+    if (!target) return { compatible: 0, inRange: 0 };
+    let compatible = 0, inRange = 0;
+    for (const s of this.structures.values()) {
+      const weapon = weaponStats[s.type];
+      if (!weapon || s.hp <= 0 || (s.type === 'tower' && !isInfantry(target))) continue;
+      compatible++;
+      if (distance(s, target) < weapon.range) inRange++;
+    }
+    return { compatible, inRange };
+  }
+
   selectTarget(x, y) {
     if (this.phase !== 'combat' || this.paused) return false;
+    // Slightly forgiving touch hit areas, while blank water/land does not auto-aim.
+    const nearest = this.enemies.filter(e => e.hp > 0 && distance(e, { x, y }) <= (isInfantry(e) ? 37 : e.type === 'bombard' ? 56 : 49))
+      .sort((a, b) => distance(a, { x, y }) - distance(b, { x, y }))[0];
+    if (!nearest) {
+      this.clearTarget('No target selected. Tap an enemy to aim.');
+      return false;
+    }
+    this.target = nearest.id;
     this.aimed = true;
-    const nearest = this.enemies.filter(e => e.hp > 0).sort((a, b) => distance(a, { x, y }) - distance(b, { x, y }))[0];
-    this.target = nearest && distance(nearest, { x, y }) < 105 ? nearest.id : null;
-    if (nearest && this.target) this.say(typeData[nearest.type].label + ' targeted.', 1.1);
-    return !!this.target;
+    const coverage = this.weaponCoverage(nearest);
+    this.say(typeData[nearest.type].label + (coverage.compatible === 0
+      ? ' selected — no compatible weapons.'
+      : coverage.inRange === 0 ? ' selected — out of range. Lock held.'
+      : ' targeted. Tap another enemy to switch.'), 2.1);
+    return true;
   }
 
   chooseTarget() {
-    let target = this.enemies.find(e => e.id === this.target && e.hp > 0);
-    if (!target) {
-      target = this.enemies.filter(e => e.hp > 0).sort((a, b) => distance(a, FORT) - distance(b, FORT))[0];
-      this.target = target?.id ?? null;
-    }
+    // A lock is established only by selectTarget(). No automatic acquisition or switch.
+    const target = this.lockedTarget();
+    if (!target && this.target !== null) this.clearTarget('Target lost. Tap another enemy.');
     return target;
   }
 
@@ -314,37 +449,72 @@ export class SiegeGame {
   }
 
   damageStructure(s, damage) {
-    s.hp -= damage;
+    if (this.phase === 'lost' || s.hp <= 0) return;
+    const actual = Math.min(s.hp, damage);
+    s.hp -= actual;
+    this.reportDamage(actual, 'defense');
     this.burst(s.x, s.y, palette.stone, s.hp <= 0 ? 14 : 5);
     if (s.hp <= 0) {
       this.structures.delete(key(s.col, s.row));
-      this.say(s.type === 'wall' ? 'Wall breached!' : names[s.type] + ' lost! Rebuild in the next planning phase.', 1.6);
+      this.say(isBarrier(s) ? names[s.type] + ' breached!' : names[s.type] + ' lost! Rebuild in the next planning phase.', 1.6);
     }
   }
 
   damageFort(damage) {
-    this.fortHp = Math.max(0, this.fortHp - damage);
+    if (this.phase === 'lost') return;
+    const actual = Math.min(this.fortHp, damage);
+    this.fortHp -= actual;
+    this.reportDamage(actual, 'fort');
     this.burst(FORT.x, FORT.y, palette.red, 16);
     this.shake = .28;
     if (this.fortHp <= 0) {
+      this.finishReport('lost');
       this.phase = 'lost';
       this.paused = false;
+      this.clearTarget();
       this.say('The fortress has fallen.', 1000);
     }
   }
 
   kill(e) {
+    if (e.defeated || e.landed || this.phase === 'lost') return false;
+    e.hp = 0;
+    e.defeated = true;
     const stats = typeData[e.type];
     this.score += stats.reward * 10;
     this.coins += stats.reward;
+    if (this.battle) {
+      this.battle[isInfantry(e) ? 'infantryDefeated' : 'shipsSunk']++;
+      this.battle.goldEarned += stats.reward;
+    }
     this.burst(e.x, e.y, isInfantry(e) ? palette.red : palette.gold, 25);
     this.burst(e.x, e.y, palette.ink, 9);
-    if (this.target === e.id) this.target = null;
+    if (this.target === e.id) this.clearTarget(typeData[e.type].label + ' destroyed! Tap another enemy.');
+    return true;
+  }
+
+  damageEnemy(e, damage) {
+    if (this.phase === 'lost' || e.hp <= 0) return false;
+    e.hp = Math.max(0, e.hp - damage);
+    this.burst(e.x, e.y, palette.gold, 8);
+    if (e.hp <= 0) this.kill(e);
+    return true;
+  }
+
+  triggerTrap(e) {
+    if (this.phase !== 'combat' || !isInfantry(e) || e.hp <= 0) return false;
+    const trap = this.closestStructure(e, s => s.type === 'trap' && distance(e, s) <= 20);
+    if (!trap) return false;
+    this.structures.delete(key(trap.col, trap.row));
+    this.burst(trap.x, trap.y, '#d4b38b', 22);
+    this.damageEnemy(e, 50);
+    this.say('Spike trap triggered!', 2);
+    return true;
   }
 
   fire(x, y, target, damage, friendly, kind = 'shell') {
     const a = Math.atan2(target.y - y, target.x - x);
-    const speed = kind === 'arrow' ? 330 : kind === 'bombard' ? 185 : friendly ? 460 : 220;
+    const speed = kind === 'arrow' ? 330 : kind === 'bombard' ? 185 : kind === 'mortar' ? 350 : friendly ? 460 : 220;
     this.projectiles.push({
       x, y, px: x, py: y,
       speed,
@@ -362,48 +532,52 @@ export class SiegeGame {
 
   navalTarget(e) {
     if (e.type === 'frigate') {
-      return this.closestStructure(e, s => s.type !== 'wall') || FORT;
+      return this.closestStructure(e, s => Boolean(weaponStats[s.type])) || FORT;
     }
     if (e.type === 'bombard') {
-      const walls = [...this.structures.values()].filter(s => s.type === 'wall');
+      const walls = [...this.structures.values()].filter(isBarrier);
       if (!walls.length) return FORT;
       // Heavy shells seek clusters of defenses rather than chasing individual guns.
-      const rank = s => [...this.structures.values()].filter(other => distance(s, other) <= 60).length - distance(e, s) / 1200;
+      const rank = s => [...this.structures.values()].filter(other => isBlocking(other) && distance(s, other) <= 60).length - distance(e, s) / 1200;
       return walls.sort((a, b) => rank(b) - rank(a))[0];
     }
-    return this.random() < .33 ? this.closestStructure(e, s => s.type !== 'wall') || FORT : FORT;
+    return this.random() < .33 ? this.closestStructure(e, s => Boolean(weaponStats[s.type])) || FORT : FORT;
   }
 
   updateEnemies(dt) {
     for (const e of [...this.enemies]) {
+      if (this.phase === 'lost') break;
       if (e.hp <= 0) continue;
       const stats = typeData[e.type];
       e.cooldown = Math.max(0, e.cooldown - dt);
       e.bob += dt * 3;
       if (isInfantry(e)) {
+        const trapTriggered = this.triggerTrap(e);
+        if (e.hp <= 0) continue;
         const a = Math.atan2(FORT.y - e.y, FORT.x - e.x);
         e.angle = a;
         const nx = e.x + Math.cos(a) * stats.speed * dt, ny = e.y + Math.sin(a) * stats.speed * dt;
-        const obstruction = this.closestStructure({ x: nx, y: ny }, s => distance(s, { x: nx, y: ny }) < 21);
+        const obstruction = this.closestStructure({ x: nx, y: ny }, s => isBlocking(s) && distance(s, { x: nx, y: ny }) < 21);
         if (e.type === 'archer') {
           // Archers seek the keep but stop and fire when a defensive target is in range.
-          const structure = this.closestStructure(e, s => distance(e, s) <= stats.range);
+          const structure = this.closestStructure(e, s => isBlocking(s) && distance(e, s) <= stats.range);
           const target = structure || (distance(e, FORT) < stats.range + 24 ? FORT : null);
           if (target) {
             e.angle = Math.atan2(target.y - e.y, target.x - e.x);
             if (e.cooldown <= 0) {
-              this.fire(e.x, e.y, target, stats.damage, false, 'arrow');
+              this.fire(e.x, e.y, target, this.enemyDamage(e.type), false, 'arrow');
               e.cooldown = stats.fireRate;
             }
           } else if (!obstruction) { e.x = nx; e.y = ny; }
         } else if (obstruction) {
           // Melee raiders stop to breach an actual obstacle instead of walking through it.
-          if (e.cooldown <= 0) { this.damageStructure(obstruction, stats.damage); e.cooldown = stats.fireRate; }
+          if (e.cooldown <= 0) { this.damageStructure(obstruction, this.enemyDamage(e.type)); e.cooldown = stats.fireRate; }
         } else if (distance(e, FORT) < 47) {
-          if (e.cooldown <= 0) { this.damageFort(stats.damage); e.cooldown = stats.fireRate; }
+          if (e.cooldown <= 0) { this.damageFort(this.enemyDamage(e.type)); e.cooldown = stats.fireRate; }
         } else {
           e.x = nx; e.y = ny;
         }
+        if (!trapTriggered && this.phase !== 'lost') this.triggerTrap(e);
         continue;
       }
       if (e.type === 'landing') {
@@ -418,11 +592,12 @@ export class SiegeGame {
           const safeX = Math.min(landX, shoreColumn(Math.floor(y / CELL)) * CELL - 40);
           this.spawn(role, safeX, y);
         }
-        this.say('Landing craft beached! Raiders and archers are advancing.', 3);
+        if (this.target === e.id) this.clearTarget('Transport beached! Tap landed troops to aim.');
+        else this.say('Landing craft beached! Raiders and archers are advancing.', 3);
       } else if (e.type !== 'landing' && e.cooldown <= 0) {
         const target = this.navalTarget(e);
         if (distance(e, target) <= stats.range) {
-          this.fire(e.x - 18, e.y, target, stats.damage, false, e.type === 'bombard' ? 'bombard' : 'shell');
+          this.fire(e.x - 18, e.y, target, this.enemyDamage(e.type), false, e.type === 'bombard' ? 'bombard' : 'shell');
           e.cooldown = stats.fireRate + this.random() * .7;
         }
       }
@@ -430,9 +605,11 @@ export class SiegeGame {
   }
 
   bombardSplash(x, y, damage, directTarget) {
+    if (this.phase === 'lost') return;
     const splashDamage = Math.ceil(damage * .36);
     for (const s of [...this.structures.values()]) {
-      if (s !== directTarget && distance(s, { x, y }) <= 52) this.damageStructure(s, splashDamage);
+      if (this.phase === 'lost') return;
+      if (s !== directTarget && isBlocking(s) && distance(s, { x, y }) <= 52) this.damageStructure(s, splashDamage);
     }
     if (directTarget !== FORT && distance(FORT, { x, y }) <= 64) this.damageFort(splashDamage);
     this.burst(x, y, '#e9a65c', 18);
@@ -440,6 +617,7 @@ export class SiegeGame {
 
   updateShots(dt) {
     for (const p of this.projectiles) {
+      if (this.phase === 'lost') break;
       if (p.life <= 0) continue;
       p.life -= dt;
       p.px = p.x; p.py = p.y;
@@ -451,21 +629,25 @@ export class SiegeGame {
         }
         p.x += p.vx * p.speed * dt; p.y += p.vy * p.speed * dt;
         if (e && distance(p, e) < (isInfantry(e) ? 12 : 21)) {
-          e.hp -= p.damage;
-          this.burst(e.x, e.y, palette.gold, 8);
+          this.damageEnemy(e, p.damage);
           p.life = 0;
-          if (e.hp <= 0) this.kill(e);
+          if (p.kind === 'mortar') {
+            for (const other of this.enemies) {
+              if (other !== e && other.hp > 0 && distance(e, other) <= 58) this.damageEnemy(other, Math.ceil(p.damage * .45));
+            }
+            this.burst(e.x, e.y, '#e9cb9c', 26);
+          }
         }
       } else {
         p.x += p.vx * p.speed * dt; p.y += p.vy * p.speed * dt;
         // A small timestep prevents fast shells tunneling through the defenses.
-        const structure = [...this.structures.values()].find(s => distance(p, s) < 16);
+        const structure = [...this.structures.values()].find(s => isBlocking(s) && distance(p, s) < 16);
         if (structure) {
           this.damageStructure(structure, p.damage); p.life = 0;
           if (p.kind === 'bombard') this.bombardSplash(p.x, p.y, p.damage, structure);
         } else if (distance(p, FORT) < 36 || (distance(p, { x: p.tx, y: p.ty }) < 8 && distance(p, FORT) < 52)) {
           this.damageFort(p.damage); p.life = 0;
-          if (p.kind === 'bombard') this.bombardSplash(p.x, p.y, p.damage, FORT);
+          if (p.kind === 'bombard' && this.phase !== 'lost') this.bombardSplash(p.x, p.y, p.damage, FORT);
         }
       }
       if (p.x < -20 || p.y < -20 || p.x > WIDTH + 20 || p.y > HEIGHT + 20) p.life = 0;
@@ -479,6 +661,8 @@ export class SiegeGame {
     this.score += 100 * this.wave;
     const bonus = 40 + 10 * this.wave;
     this.coins += bonus;
+    if (this.battle) this.battle.goldEarned += bonus;
+    this.finishReport('cleared');
     this.wave++;
     this.enemies.length = 0;
     this.spawnQueue.length = 0;
@@ -516,22 +700,16 @@ export class SiegeGame {
     }
     this.updateEnemies(dt);
     if (this.phase === 'lost') return;
-    let target = null;
-    if (this.aimed) target = this.chooseTarget();
+    const target = this.chooseTarget();
     for (const s of this.structures.values()) {
       const weapon = weaponStats[s.type];
       if (!weapon) continue;
       s.cooldown = Math.max(0, s.cooldown - dt);
-      // Towers are automatic land defense; cannons retain the tap-to-focus arcade controls.
-      const fireTarget = s.type === 'tower'
-        ? (target && isInfantry(target) && distance(s, target) < weapon.range ? target
-          : this.enemies.filter(e => e.hp > 0 && isInfantry(e) && distance(s, e) < weapon.range)
-            .sort((a, b) => distance(a, FORT) - distance(b, FORT))[0])
-        : target;
-      if (!fireTarget) continue;
-      s.angle = Math.atan2(fireTarget.y - s.y, fireTarget.x - s.x);
-      if (s.cooldown <= 0 && distance(s, fireTarget) < weapon.range) {
-        this.fire(s.x + Math.cos(s.angle) * 17, s.y + Math.sin(s.angle) * 17, fireTarget, weapon.damage, true, weapon.kind);
+      // Every weapon obeys the same explicit player-selected target; towers cannot shoot ships.
+      if (!target || (s.type === 'tower' && !isInfantry(target))) continue;
+      s.angle = Math.atan2(target.y - s.y, target.x - s.x);
+      if (s.cooldown <= 0 && distance(s, target) < weapon.range) {
+        this.fire(s.x + Math.cos(s.angle) * 17, s.y + Math.sin(s.angle) * 17, target, weapon.damage, true, weapon.kind);
         s.cooldown = weapon.reload;
       }
     }
@@ -638,14 +816,47 @@ function paintFort(ctx, hp, t) {
 
 function paintStructure(ctx, s) {
   const x = s.x, y = s.y;
-  if (s.type === 'wall') {
+  if (s.type === 'wall' || s.type === 'fortified') {
+    const fortified = s.type === 'fortified';
     rect(ctx, '#375146', x - 13, y + 10, 28, 5);
     rect(ctx, palette.stoneDark, x - 14, y - 10, 28, 22);
-    rect(ctx, palette.stone, x - 14, y - 13, 28, 17);
+    rect(ctx, fortified ? '#9ab3b8' : palette.stone, x - 14, y - 13, 28, 17);
     rect(ctx, palette.stoneLight, x - 13, y - 13, 26, 4);
     for (let i = 0; i < 3; i++) rect(ctx, palette.stoneLight, x - 13 + i * 10, y - 16, 6, 5);
     rect(ctx, '#747e78', x - 5, y - 8, 2, 8);
     rect(ctx, '#747e78', x - 14, y, 28, 2);
+    if (fortified) {
+      rect(ctx, '#3a515d', x - 14, y - 9, 28, 4);
+      rect(ctx, '#3a515d', x - 14, y + 3, 28, 4);
+      for (const dx of [-9, 7]) rect(ctx, '#d7c883', x + dx, y - 8, 3, 3);
+    }
+  } else if (s.type === 'gate') {
+    rect(ctx, '#354d42', x - 14, y + 12, 28, 4);
+    rect(ctx, '#545753', x - 14, y - 13, 28, 26);
+    rect(ctx, '#bfab84', x - 13, y - 17, 26, 8);
+    rect(ctx, '#4b352d', x - 10, y - 9, 20, 22);
+    for (const dx of [-8, -3, 2, 7]) rect(ctx, '#9e6944', x + dx, y - 8, 4, 20);
+    rect(ctx, '#323940', x - 10, y - 4, 20, 4);
+    rect(ctx, '#323940', x - 10, y + 6, 20, 4);
+    rect(ctx, '#dec188', x - 2, y + 1, 4, 3);
+  } else if (s.type === 'trap') {
+    rect(ctx, '#384c43', x - 13, y - 10, 26, 20);
+    rect(ctx, '#745844', x - 12, y - 8, 24, 16);
+    for (const dy of [-5, 3]) for (const dx of [-9, -1, 7]) {
+      ctx.fillStyle = '#d2ccc0'; ctx.beginPath();
+      ctx.moveTo(x + dx, y + dy + 5); ctx.lineTo(x + dx + 3, y + dy - 4); ctx.lineTo(x + dx + 6, y + dy + 5);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (s.type === 'mortar') {
+    rect(ctx, '#354d42', x - 15, y + 10, 30, 6);
+    rect(ctx, '#51535a', x - 14, y - 8, 28, 19);
+    rect(ctx, '#ada998', x - 13, y - 12, 26, 6);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(s.angle);
+    rect(ctx, '#25353d', -6, -8, 22, 16);
+    rect(ctx, '#7b8a8e', -5, -9, 18, 5);
+    rect(ctx, '#192833', 11, -10, 8, 20);
+    rect(ctx, '#d8ab6b', -4, 6, 15, 2);
+    ctx.restore();
   } else if (s.type === 'tower') {
     rect(ctx, '#354d42', x - 14, y + 11, 28, 5);
     rect(ctx, '#514637', x - 11, y - 14, 22, 27);
@@ -747,6 +958,10 @@ function paintEnemy(ctx, e, selected) {
     const r = infantry ? 19 : e.type === 'bombard' ? 49 : 39;
     ctx.strokeStyle = palette.gold; ctx.lineWidth = 2.5;
     ctx.setLineDash([9, 9]); ctx.beginPath(); ctx.arc(x, y, r, e.bob * .3, e.bob * .3 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      ctx.beginPath(); ctx.moveTo(x + dx * (r - 5), y + dy * (r - 5));
+      ctx.lineTo(x + dx * (r + 7), y + dy * (r + 7)); ctx.stroke();
+    }
     const label = typeData[e.type].label.toUpperCase();
     const tagWidth = label.length * 10 + 16;
     const labelX = clamp(x, tagWidth / 2 + 2, WIDTH - tagWidth / 2 - 2);
@@ -761,7 +976,7 @@ function paintGhost(ctx, game, cursor) {
   const result = game.placementResult(c, r);
   if (result.ok && game.tool === 'tower') {
     ctx.strokeStyle = '#c4e6a688'; ctx.lineWidth = 2;
-    ctx.setLineDash([6, 7]); ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, weaponStats.tower.range, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([6, 7]); ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, weaponStats[game.tool].range, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.fillStyle = result.ok ? '#f4d27d55' : '#e37c5c6f';
   ctx.strokeStyle = result.ok ? palette.gold : palette.red;
@@ -788,7 +1003,7 @@ function paintOverlay(ctx, game) {
     drawText(ctx, 'RETRO SIEGE', WIDTH / 2, 194, 42, palette.gold, 'center');
     drawText(ctx, 'HARBOR DEFENSE', WIDTH / 2, 235, 18, palette.white, 'center');
     drawText(ctx, 'Build walls. Position guns. Repel the fleet.', WIDTH / 2, 276, 16, palette.white, 'center', '400');
-    drawText(ctx, 'Tap the battlefield or Begin to start.', WIDTH / 2, 338, 19, '#a0d9ca', 'center');
+    drawText(ctx, 'Choose difficulty, then tap Begin.', WIDTH / 2, 338, 19, '#a0d9ca', 'center');
   } else if (type === 'lost') {
     drawText(ctx, 'FORTRESS LOST', WIDTH / 2, 200, 38, palette.red, 'center');
     drawText(ctx, 'Wave ' + game.wave + '  •  Score ' + game.score.toLocaleString(), WIDTH / 2, 266, 22, palette.white, 'center');
@@ -808,8 +1023,8 @@ export function renderGame(ctx, game, cursor, t) {
   for (const s of game.structures.values()) paintStructure(ctx, s);
   for (const e of game.enemies) paintEnemy(ctx, e, game.target === e.id);
   for (const p of game.projectiles) {
-    const arrow = p.kind === 'arrow', heavy = p.kind === 'bombard';
-    ctx.strokeStyle = arrow ? (p.friendly ? '#d8f4aacc' : '#ffc48fcc') : heavy ? '#ffab60cc' : p.friendly ? '#f4d27dbb' : '#e97158bb';
+    const arrow = p.kind === 'arrow', heavy = p.kind === 'bombard' || p.kind === 'mortar';
+    ctx.strokeStyle = arrow ? (p.friendly ? '#d8f4aacc' : '#ffc48fcc') : p.kind === 'mortar' ? '#ffe5a0dd' : heavy ? '#ffab60cc' : p.friendly ? '#f4d27dbb' : '#e97158bb';
     ctx.lineWidth = arrow ? 2 : heavy ? 6 : 3;
     ctx.beginPath(); ctx.moveTo(p.x - p.vx * (arrow ? 12 : heavy ? 23 : 17), p.y - p.vy * (arrow ? 12 : heavy ? 23 : 17)); ctx.lineTo(p.x, p.y); ctx.stroke();
     const size = arrow ? 3 : heavy ? 10 : 6;
@@ -822,12 +1037,12 @@ export function renderGame(ctx, game, cursor, t) {
   ctx.globalAlpha = 1;
   paintGhost(ctx, game, cursor);
   ctx.restore();
-  // A short, pulsing call to action when the fleet first appears.
-  if (game.phase === 'combat' && !game.aimed && game.enemies.length && game.combatElapsed < 15) {
+  // Keep the manual-aim instruction visible whenever enemies are present without a lock.
+  if (game.phase === 'combat' && game.target === null && game.enemies.length && !game.paused) {
     const e = game.enemies[0];
     const x = clamp(e.x - 68, 615, 820);
     rect(ctx, '#122e3ddd', x - 78, 20, 156, 32);
-    drawText(ctx, 'TAP SHIP TO FIRE', x, 36, 14, palette.gold, 'center');
+    drawText(ctx, 'TAP ENEMY TO AIM', x, 36, 14, palette.gold, 'center');
   }
   paintOverlay(ctx, game);
 }
@@ -841,11 +1056,17 @@ function mount() {
   ctx.imageSmoothingEnabled = false;
   const game = new SiegeGame();
   const $ = id => document.getElementById(id);
-  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart'].map(id => [id, $(id)]));
-  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore'].map(id => [id, $(id)]));
-  let cursor = null, pointer = null, pointerPhase = null, pointerWave = null, lastTick = performance.now(), visualTime = 0, previousHud = 0;
-  let highscore = 0;
-  try { highscore = Number(localStorage.getItem('retro-siege.highscore.v1')) || 0; } catch { /* private mode */ }
+  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty'].map(id => [id, $(id)]));
+  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel'].map(id => [id, $(id)]));
+  let cursor = null, pointer = null, pointerStart = null, pointerPhase = null, pointerWave = null, lastTick = performance.now(), visualTime = 0, previousHud = 0;
+  const recordKey = difficulty => 'retro-siege.highscore.v1' + (difficulty === 'normal' ? '' : '.' + difficulty);
+  let recordDifficulty = game.difficulty, highscore = 0;
+  function loadRecord() {
+    highscore = 0;
+    recordDifficulty = game.difficulty;
+    try { highscore = Number(localStorage.getItem(recordKey(recordDifficulty))) || 0; } catch { /* private mode */ }
+  }
+  loadRecord();
 
   function setText(el, value) { if (el && el.textContent !== String(value)) el.textContent = String(value); }
   function setDisabled(el, value) { if (el) el.disabled = value; }
@@ -858,18 +1079,49 @@ function mount() {
     setText(labels.wave, game.wave);
     const seconds = Math.ceil(game.time);
     setText(labels.timer, Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
+    if (recordDifficulty !== game.difficulty) loadRecord();
     if (game.score > highscore) {
       highscore = game.score;
-      try { localStorage.setItem('retro-siege.highscore.v1', String(highscore)); } catch { /* no storage */ }
+      try { localStorage.setItem(recordKey(recordDifficulty), String(highscore)); } catch { /* no storage */ }
     }
     setText(labels.highscore, highscore);
+    const selected = game.lockedTarget();
+    const coverage = game.weaponCoverage(selected);
+    if (labels.target) {
+      labels.target.hidden = game.phase !== 'combat';
+      setText(labels.target, !selected ? 'Tap enemy to aim' : typeData[selected.type].label + ' · ' +
+        Math.max(0, Math.ceil(selected.hp / selected.maxHp * 100)) + '%' +
+        (coverage.compatible === 0 ? ' · No weapon' : coverage.inRange === 0 ? ' · Out of range' : ' · Locked'));
+    }
+    if (controls.difficulty) {
+      controls.difficulty.disabled = game.phase !== 'intro';
+      controls.difficulty.value = game.difficulty;
+    }
+    if (labels.difficultyPanel) labels.difficultyPanel.hidden = game.phase !== 'intro';
+    if (labels.intelPanel) labels.intelPanel.hidden = !['intro', 'build'].includes(game.phase);
+    if (labels.intel) {
+      const intel = game.waveIntel();
+      setText(labels.intelTitle, 'Fleet intel · ' + intel.total + ' ships');
+      setText(labels.intel, 'Wave ' + intel.wave + ' · ' + intel.total + ' ships\n' +
+        Object.entries(intel.counts).map(([type, count]) => typeData[type].label + ': ' + count).join(' · '));
+    }
+    if (labels.reportPanel) labels.reportPanel.hidden = !game.lastReport || !['build', 'lost'].includes(game.phase);
+    if (labels.report) {
+      const report = game.lastReport;
+      setText(labels.reportTitle, report ? 'Battle report · Wave ' + report.wave : 'Battle report');
+      if (report) setText(labels.report, 'Wave ' + report.wave + ' ' + (report.outcome === 'cleared' ? 'repelled' : 'lost') +
+        '\nShips sunk: ' + report.shipsSunk + ' · Infantry defeated: ' + report.infantryDefeated +
+        '\nDamage taken: ' + report.damageTaken + ' HP (fort ' + report.fortDamage + ', defenses ' + report.defenseDamage + ')' +
+        '\nGold earned: ' + report.goldEarned);
+      else setText(labels.report, '');
+    }
     const idleHint = game.phase === 'combat'
-      ? 'Tap enemies to focus cannons. Towers automatically target nearby troops.'
+      ? 'Tap an enemy. Weapons repeat on that target only; towers hit infantry.'
       : game.toolHint();
     const preview = build && cursor && pointer !== null ? game.placementResult(Math.floor(cursor.x / CELL), Math.floor(cursor.y / CELL)) : null;
     setText(labels.hint, game.paused ? 'Game paused.' : preview ? preview.cost + ' gold — ' + preview.reason + '.' :
       game.messageTime > 0 || ['intro', 'lost'].includes(game.phase) ? game.message : idleHint);
-    for (const tool of ['wall', 'cannon', 'tower', 'repair']) {
+    for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap']) {
       const el = controls[tool];
       if (el) {
         el.disabled = !build;
@@ -879,12 +1131,19 @@ function mount() {
     }
     setDisabled(controls.piece, !build || game.tool !== 'wall');
     if (controls.piece) {
-      const name = game.piece.charAt(0).toUpperCase() + game.piece.slice(1);
-      setText(controls.piece.querySelector?.('[data-label]') || controls.piece, name);
-      controls.piece.setAttribute('aria-label', 'Wall piece: ' + name + '. Tap to change.');
+      const shape = WALL_SHAPES[game.piece];
+      const cost = shape.offsets.length * COST.wallCell;
+      setText(controls.piece.querySelector?.('[data-label]') || controls.piece, shape.label);
+      setText(controls.piece.querySelector?.('[data-cost]'), cost + 'g');
+      controls.piece.setAttribute('data-shape', game.piece);
+      controls.piece.setAttribute('data-rotation', String(game.turn));
+      controls.piece.setAttribute('aria-label', 'Wall piece: ' + shape.label + ', ' + shape.offsets.length + ' cells, ' + cost + ' gold. Tap to change.');
     }
-    setDisabled(controls.rotate, !build || game.tool !== 'wall' || game.piece === 'single');
-    if (controls.rotate) controls.rotate.setAttribute('aria-label', 'Rotate wall — ' + (game.piece === 'corner' ? game.turn * 90 + ' degrees' : game.rotation));
+    setDisabled(controls.rotate, !game.canRotate());
+    if (controls.rotate) {
+      const turns = WALL_SHAPES[game.piece].rotations;
+      controls.rotate.setAttribute('aria-label', turns === 1 ? 'Wall shape is symmetric' : 'Rotate wall — ' + (turns === 4 ? game.turn * 90 + ' degrees' : game.rotation));
+    }
     setDisabled(controls.undo, !game.canUndo());
     setDisabled(controls.ready, game.paused || !['intro', 'build', 'lost'].includes(game.phase));
     if (controls.ready) setText(controls.ready, game.phase === 'intro' ? 'Begin' : game.phase === 'lost' ? 'Try again' : game.phase === 'build' ? 'Defend' : 'Defending');
@@ -903,7 +1162,8 @@ function mount() {
       y: clamp((event.clientY - r.top) * HEIGHT / r.height, 0, HEIGHT - .001) };
   }
 
-  for (const tool of ['wall', 'cannon', 'tower', 'repair']) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
+  for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap']) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
+  controls.difficulty?.addEventListener('change', () => { game.setDifficulty(controls.difficulty.value); syncHud(); });
   controls.piece?.addEventListener('click', () => { game.cyclePiece(); syncHud(); });
   controls.undo?.addEventListener('click', () => { game.undo(); cursor = null; syncHud(); });
   controls.rotate?.addEventListener('click', () => { game.rotate(); syncHud(); });
@@ -915,8 +1175,7 @@ function mount() {
     if (pointer !== null) return;
     pointer = event.pointerId; pointerPhase = game.phase; pointerWave = game.wave;
     canvas.setPointerCapture?.(pointer);
-    cursor = point(event);
-    if (game.phase === 'combat' && !game.paused) game.selectTarget(cursor.x, cursor.y);
+    cursor = point(event); pointerStart = cursor;
     event.preventDefault();
   });
   canvas.addEventListener('pointermove', event => {
@@ -930,18 +1189,19 @@ function mount() {
     if (!game.paused && pointerPhase === game.phase && pointerWave === game.wave) {
       if (game.phase === 'intro' || game.phase === 'lost') game.advance();
       else if (game.phase === 'build') game.place(Math.floor(pos.x / CELL), Math.floor(pos.y / CELL));
+      else if (game.phase === 'combat' && pointerStart && distance(pointerStart, pos) <= 32) game.selectTarget(pos.x, pos.y);
     }
-    pointer = null;
+    pointer = null; pointerStart = null;
     if (event.pointerType !== 'mouse') cursor = null;
     event.preventDefault();
     syncHud();
   });
-  canvas.addEventListener('pointercancel', () => { pointer = null; cursor = null; });
-  canvas.addEventListener('lostpointercapture', () => { pointer = null; });
+  canvas.addEventListener('pointercancel', () => { pointer = null; pointerStart = null; cursor = null; });
+  canvas.addEventListener('lostpointercapture', () => { pointer = null; pointerStart = null; });
   canvas.addEventListener('pointerleave', () => { if (pointer === null) cursor = null; });
 
   document.addEventListener('keydown', event => {
-    if (event.repeat || /BUTTON|INPUT|TEXTAREA/.test(event.target?.tagName || '')) return;
+    if (event.repeat || /^(BUTTON|INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(event.target?.tagName || '')) return;
     if (event.key === '1') game.setTool('wall');
     else if (event.key === '2') game.setTool('cannon');
     else if (event.key === '3') game.setTool('repair');
@@ -957,7 +1217,7 @@ function mount() {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && ['build', 'combat'].includes(game.phase)) {
-      game.paused = true; pointer = null; cursor = null; syncHud();
+      game.paused = true; pointer = null; pointerStart = null; cursor = null; syncHud();
     }
     lastTick = performance.now();
   });

@@ -2,9 +2,19 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
+## Unreleased — v0.3.0 Art of Defense
+
+**Local release candidate passed 28/28 Node tests, static/scale-input checks and production build; independent model QA passed. Live publication verification pending:**
+
+- Explicit manual target lock for cannons and archer towers; no automatic acquisition or switching; reacquire each enemy deliberately.
+- Eight original wall pieces, including straight three, square, T-junction, stagger and cross; 10g per occupied cell, explicit rotation, preview, placement and undo.
+- Fortified wall upgrades, sturdy closed gate barricades (no door toggle), manually aimed splash mortars and single-use infantry spike traps.
+- Upcoming fleet intelligence, Easy/Normal/Hard selection and difficulty-specific records, battle reports and original visuals.
+- Updated touch hints and mobile controls, opening-wave fairness regression and release/cache checks.
+
 ## v0.2.0 — Land Invasion (hosted prototype)
 
-**Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/); CI, deployment and live desktop smoke passed. Physical iOS and installed PWA acceptance remain pending.**
+**Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/); CI, deployment and live desktop smoke passed. Physical iOS and installed PWA acceptance remain pending.** The product owner positively playtested v0.2; device details were not specified.
 
 - Four original ship classes arrive progressively across waves 1–4: scouts, escorted fast landing craft, frigates targeting defenses, and heavy splash-damage bombard vessels. Landings deploy two melee raiders and a ranged archer.
 - 40-gold archer towers automatically target nearby infantry, not ships.
