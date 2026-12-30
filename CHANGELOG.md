@@ -2,6 +2,17 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
+## Unreleased — v0.4.0 Total Siege
+
+**Local release candidate passed 46/46 Node tests, static/scaled-touch checks, independent deterministic model review and production build; CI and live publication pending:**
+
+- Simultaneous coordinated naval attack groups, multi-beach landings and specialist infantry/squads (sappers, heavy infantry, crossbowmen, commanders).
+- Operable closed/open gates, fortified resistance, threat indicators and preserved manual target lock.
+- Three original selectable coastal maps and recurring standalone Dreadwake flagship encounter at wave 6 and each sixth wave; full campaign moved to v0.5.
+- Original 16-bit-inspired visual overhaul, mobile control/feedback and optional original procedural non-music sound effects.
+- Automatic update detection, safe opt-in update activation and a generated fresh-entry `play.html` recovery path; physical iOS and installed-PWA behavior remain unverified.
+- Preserve v0.3.2 module split, version-pinned imports, refined shoreline landing clearance and map/difficulty-specific local scores.
+
 ## v0.3.2 — Module split refactor (PR #22)
 
 - Split `src/game.js` into `src/model.js` (pure simulation/state), `src/render.js` (pure procedural Canvas renderer), and `src/game.js` (browser input/HUD/RAF controller + re-exports).

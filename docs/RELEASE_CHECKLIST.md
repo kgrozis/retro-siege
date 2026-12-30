@@ -1,4 +1,63 @@
-# Release Checklist — v0.3 Art of Defense
+# Release Checklist — v0.4 Total Siege
+
+**Candidate status:** Local independent QA PASS: integrated tests/build and deterministic model checks passed. CI and Pages/live browser remain pending; physical iOS and installed-PWA acceptance remain separate. Last verified hosted baseline is v0.3.
+
+Work tracked in [#17 — Platform/QA](https://github.com/kgrozis/retro-siege/issues/17), [#18 — Art/audio](https://github.com/kgrozis/retro-siege/issues/18), [#19 — Fleet and squads](https://github.com/kgrozis/retro-siege/issues/19) and [#20 — Gates/maps/boss](https://github.com/kgrozis/retro-siege/issues/20). Preserve the v0.3.1 and v0.3.2 refinement/module-split regression tests.
+
+## Coordinated attack and specialist AI
+
+- [x] Seeded waves produce materially simultaneous active ships in different lanes/groups; planned fleet/group/landing counts agree with scheduled and actual arrivals. Multiple distinct beaches can be attacked in one wave.
+- [x] Every map's selected shore, legal inland cells and beach lanes are consulted consistently by model and visual/input preview; no impossible beach spawns, invalid landings or fortress/build conflicts.
+- [x] Sapper abstract wind-up and telegraphed area wall damage are readable and deterministic; interruption/destroyed-unit behavior, fortified/gate resistance and affected-defense/report accounting pass.
+- [x] Heavy infantry has distinct durability/resistance or frontline behavior; crossbowman longer-range attack; commander buff/squad coordination and removal on death; each has a distinct visual/threat cue.
+- [x] Squad movement/attack obeys map/phase/pause in tested scenarios; no defeated-unit actions, duplicate kills or observed path stalls in seeded checks.
+- [x] Native Canvas and source review confirm distinct enemy attack, danger and threat cues not dependent solely on sound/color; browser legibility remains separately pending.
+- [x] Eligible friendly weapons obey single explicit lock, no automatic selection/switch, blank tap/target defeat/beaching/phase boundary clears, already-launched projectiles cannot retarget; towers infantry-only.
+
+## Gate, maps, and standalone boss
+
+- [x] Build-only free gate toggle changes a valid existing gate; open permits hostile movement/projectiles and closed blocks them. Both states still occupy placement; invalid toggle/pause/combat rejects transaction; exact prior gate state and wallet restored by Undo.
+- [x] Fortified structures resist intended specialist attacks better than regular walls; no damage/repair/upgrade/undo accounting regression.
+- [x] Harbor Watch (`harbor`), Cinder Cape (`cape`), Moonbreak Inlet (`inlet`) are selectable pregame, have distinct terrain/valid beaches; chosen map persists through restart; existing difficulty choice and game transition remain supported.
+- [x] Original Dreadwake flagship boss appears at intended wave 6; distinct health/threat and attack cue, valid player counterplay, defeat counted/rewarded once and progression remains possible.
+- [x] Three original maps and standalone boss do not imply full campaign persistence/progression (v0.5).
+
+## Visual, optional effects, and mobile
+
+- [x] Original 16-bit-inspired procedural map, vessel, troop, boss, gate and fort artwork distinct; no copied protected material. Coordinating agent inspected native Canvas screenshots for all three maps; not a browser viewport.
+- [ ] New land/sea threats, gate state, wind-up and attacks are readable in actual browser view; selected-target cue and build preview stay clear with simultaneous entities.
+- [x] Touch-only map/difficulty selection, gate toggle, placement, aiming, undo, pause/resume/restart, intel and report wiring work in scaled-input simulation. Actual clipping and legibility require browser/device QA.
+- [x] Optional original procedural non-music effects use gesture initialization and opt-in/mute control (verified by source and simulated UI); no gameplay/critical cue depends on sound. Actual sound playback/device behavior pending.
+- [ ] Actual iPhone Safari (model, iOS version, orientation, result): [#1](https://github.com/kgrozis/retro-siege/issues/1).
+- [ ] Actual iPad Safari (model, iPadOS version, orientation, result): [#2](https://github.com/kgrozis/retro-siege/issues/2).
+
+## Version recovery and release continuity
+
+- [x] Asset/version markers and static shell are consistent, generated `play.html` matches current shell and offers fresh entry past legacy root cache; no mixed release assets during update.
+- [x] Current/new worker can recover from stale shell with valid fresh network play navigation; safe fallback coherent on offline/failed fetch.
+- [x] Automatic worker update check on load/focus/visible, waiting version notice and explicit activation; unsafe active session requires confirmation; only initiating tab reloads, others keep existing battle and see reload notice. No retroactive update guarantee to pre-v0.4 cached root page.
+- [x] Local full automated `npm test`, independent seeded/model reviews, scaled-input and service-worker tests plus `npm run build` pass.
+- [x] Several deterministic seeds across maps/modes and ordinary retarget (roughly 0.75–1.25s) show viable initial waves and increased simultaneous enemy pressure; idle weapons do not auto-fire. Check mixed encounters, boss, and prior reports/targeting/construction regressions.
+- [ ] CI and Pages pass, current version and representative new controls/attack/visuals live. Fresh-entry URL and update controls verified separately from physical-device/installed-PWA testing.
+
+## Independent QA disposition
+
+| Test environment | Result | Evidence |
+|---|---|---|
+| Integrated local test/build | PASS | 46/46 Node tests, 17 shape/rotation checks, static version/module contracts and smoke; production build and diff check pass. |
+| Independent model/map/assault balance | PASS | 105 seeded runs, 3,300 formation schedules, 7,080 infantry position samples; no idle shots/kills; all maps/beaches and all 11 roles. |
+| Scaled touch and cache simulation | PASS | Both scaled pointer flows; 8 SW and 5 update-controller tests. Not physical touch/layout or actual PWA operation. |
+| Native Canvas visual inspection | PASS (coordinating agent) | Three original maps, coast, gate, fort/sprites, boss and sapper telegraph. Not real browser/device. |
+| Live browser | Pending | Actual viewport smoke, recovery and sound playback still pending. |
+| Physical iPhone Safari | Unverified | — |
+| Physical iPad Safari | Unverified | — |
+| v0.4 live Pages | Pending | — |
+
+**Release decision:** Independent local QA PASS; no unresolved P0 local implementation blocker found. Recommend hosted prototype shipment after successful CI and live Pages smoke. Actual iOS and installed-PWA acceptance remain unverified; mark hosted prototype published only with real workflow/deployment evidence.
+
+---
+
+# Historical Release Checklist — v0.3 Art of Defense
 
 **Release status:** v0.3 hosted prototype shipped (local model, static, scaled touch, service-worker, CI, Pages and live desktop smoke passed). Physical iOS and further mobile visual coverage remain pending. The v0.2 hosted prototype and positive product owner playtest are baseline evidence, not substitutes for v0.3 review or physical Safari acceptance.
 
@@ -40,7 +99,7 @@ Work tracked in [#15 — Manual target lock](https://github.com/kgrozis/retro-si
 
 - [x] Intel before assault reports exact upcoming fleet type/counts and matches actual spawn queue for current difficulty/wave.
 - [x] Intro allows selection of Easy, Normal and Hard. Normal remains baseline; Easy scales enemy HP/damage to 82%/72% and Hard 120%/122%; timers unchanged. Chosen mode survives restart and does not change current game midway through combat.
-- [x] Difficulty-specific best scores remain independent, including existing normal high-score storage preservation (verified in `tests/game-smoke.cjs`).
+- [x] Difficulty-specific best scores remain independent, including existing normal high-score storage preservation (verified in `tests/game-smoke.cjs` in v0.3.1).
 - [x] Report shows actual ships/infantry kills, HP lost (fort plus structures, clamped overkill), earned gold (including wave-clear bonus) and outcome for just-completed battle; verified against deterministic model counters, including defeat, new wave and restart boundaries.
 - [ ] Report/intel and mode selection do not obscure essential touch controls or break planning timing, pause or progress. Text/visual guidance is actionable and readable.
 - [x] Ordinary manual targeting is viable on introductory Easy/Normal waves and Hard conveys increased challenge; no automatic fire fallback introduced.

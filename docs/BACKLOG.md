@@ -17,7 +17,21 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | P1 | Validate PWA behavior | Platform & QA | Home screen icon launches; versioned cache updates correctly; offline behavior and limitations documented; iOS physical evidence |
 | P2 | Original audio feedback | Audio & Cinematics | Original effects for build, shot and hit; mute and user-gesture audio; no critical sound-only cues |
 
-## v0.3 — Art of Defense: current full sprint
+## v0.4 — Total Siege: current full sprint
+
+P0 work items are dependencies of the hosted release gate. Healthy opening-wave balance, actual concurrent threats and manual targeting are critical, not optional embellishments.
+
+| Priority | Issue-ready title | Owner | Acceptance criteria |
+|---|---|---|---|
+| P0 | [#19 — Coordinated fleet groups and multi-beach landing](https://github.com/kgrozis/retro-siege/issues/19) | Gameplay + Enemy AI | More than one enemy materially active simultaneously; grouped arrivals differ by lane/timing, assault beach choices are legal/distinct, intel matches actual schedule, enemy craft and troops respect map boundaries; explicit player targeting remains mandatory for directed weapons. |
+| P0 | [#19 — Specialized infantry and squad AI](https://github.com/kgrozis/retro-siege/issues/19) | Gameplay + Enemy AI | Sapper abstract wall-attack telegraph before impact; heavy infantry/armor, long-range crossbow and commander aura/tactics have distinct effects; safe, bounded squad behavior and understandable threats; deaths counted once; no lost-state, pause, or dead-unit actions. |
+| P0 | [#20 — Operable gates and fortified defense resistance](https://github.com/kgrozis/retro-siege/issues/20) | Construction + Gameplay | Closed gate blocks enemies/projectiles; open gate changes passability but still occupies placement; toggle phase/state guard, 0g current-build undo, repair and health preserved; specialist damage resistance differentiated and tested. |
+| P0 | [#20 — Original map selection and boss](https://github.com/kgrozis/retro-siege/issues/20) | Campaign + Gameplay + Graphics | Harbor Watch, Cinder Cape and Moonbreak Inlet selectable from intro; each has valid shore, land layout, beaches and construction, preserves choice through restart; boss appears in intended wave with visible health/telegraph, attacks, defeat and proper reporting/rewards. Map-specific gameplay remains learnable. |
+| P0 | [#18 — Original 16-bit visuals, threat cues and optional effects](https://github.com/kgrozis/retro-siege/issues/18) | Graphics + Platform | Original map/landscape, boats, squads, defenses and combat indicators visibly distinct; boss/special roles conveyed with text/shape/motion not just color; optional original non-music sound effects with user gesture and mute, no audio requirement; usable touch UI and preview. |
+| P0 | [#17 — Version recovery and coherent automatic update](https://github.com/kgrozis/retro-siege/issues/17) | Platform | Current release detection/recovery for stale v0.3 clients; no cache/shell asset mixing, update failure preserves last playable build, live mid-wave update cannot disrupt battle; graceful offline behavior and reproducible service-worker checks. |
+| P0 | [#17 — Independent multi-wave/terrain/mobile regression and release](https://github.com/kgrozis/retro-siege/issues/17) | Independent QA + Platform | Multiple deterministic seeds across maps and modes; simultaneous threats, viable explicit retargeting, gate/upgrade/undo, squad/boss/counter and report integrity; scaled touch behavior, original assets, version/cache, production build/CI/Pages smoke. Actual iOS separately tracked by [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2). |
+
+## v0.3 — Art of Defense: historical shipped sprint
 
 These work items are tracked in four linked GitHub issues. Each P0 item is a dependency of the integration/release gate.
 
@@ -56,6 +70,18 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | P2 | Boss encounters | Enemy AI + Campaign | Distinct original encounter with readable counterplay |
 | P2 | Evaluate game-engine migration | Platform + Gameplay | Compare proven Canvas prototype against Phaser/TypeScript/Vite; decide based on performance, testability and migration cost |
 
+## Future milestone epics — planned, not yet implemented
+
+| Milestone | Proposed epic | Owner | Acceptance |
+|---|---|---|---|
+| v0.5 | Conquest Campaign | Campaign + Gameplay | 12 original battlefields across four original kingdoms; objectives, stars, bosses and unlocks; reliable save/reload and campaign completion |
+| v0.6 | Living Fortress | Construction + Gameplay | Barracks, resources, technology and upgrades; intuitive touch economy and progression |
+| v0.7 | Naval Warfare | Gameplay + Enemy AI | Friendly fleet and orders, original naval missions and balanced land/sea interactions |
+| v0.8 | Legendary Commanders | Campaign + Gameplay | Eight original commanders, skills and rival generals; survival/sandbox/daily challenges and records |
+| v0.9 | Arcade Deluxe | Graphics + Audio + Platform + QA | Original 32-bit-inspired presentation, weather/day-night, cinematics/audio, tutorial, touch/accessibility and offline testing |
+| v1.0 | Definitive Release | Chief of Staff + QA | Target 20+ maps, four kingdoms, eight commanders and five modes; complete campaign, reliable saves and stability |
+| v1.1+ | Multiplayer | Platform + Gameplay | Separate backend architecture, security/privacy/fairness/cost review before implementation or release |
+
 ## Issue template
 
 - **Milestone / priority / owner:**
@@ -83,3 +109,7 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | [#13 — Expanded shapes and tactical construction](https://github.com/kgrozis/retro-siege/issues/13) | v0.3 P0 |
 | [#14 — Difficulty, scouting and reports](https://github.com/kgrozis/retro-siege/issues/14) | v0.3 P0 |
 | [#15 — Manual target lock](https://github.com/kgrozis/retro-siege/issues/15) | v0.3 P0 |
+| [#17 — Platform, update recovery and release QA](https://github.com/kgrozis/retro-siege/issues/17) | v0.4 P0 |
+| [#18 — Original art and audio](https://github.com/kgrozis/retro-siege/issues/18) | v0.4 P0 |
+| [#19 — Fleet groups and enemy squads](https://github.com/kgrozis/retro-siege/issues/19) | v0.4 P0 |
+| [#20 — Gates, maps and boss](https://github.com/kgrozis/retro-siege/issues/20) | v0.4 P0 |

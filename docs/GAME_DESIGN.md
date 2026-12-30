@@ -71,7 +71,7 @@ Enemy projectiles are obstructed by defensive structures. New archer towers auto
 
 Preview shows the complete footprint: valid gold/teal, invalid red with reason and price. Touch drag/release supports deliberate placement. Validation and undo must stay atomic. Control IDs agreed between gameplay and platform: `wall`, `piece`, `rotate`, `cannon`, `tower`, `repair`, `undo`; existing ready/pause/restart retained. The v0.2 core was integrated and deployed; the contract below supersedes its automatic firing behavior in v0.3.
 
-## v0.3 Art of Defense — current design contract
+## v0.3 Art of Defense — historical design contract
 
 ### Manual combat targeting
 
@@ -99,7 +99,7 @@ Wall pieces are free-choice original geometric footprints. Each occupied cell co
 
 Preview reflects every occupied cell at the actual current orientation, highlights legal and rejected placement, and includes exact price and rejection reason. Rotation uses normalized clockwise footprints and disables the rotate action on single/square/cross; other pieces cycle only through their distinct orientations. Legal placement stays entirely within inland buildable cells, outside the fortress footprint and occupied structures; invalid placement remains non-destructive. Undo reverses last current-phase placement or repair precisely, including gold, and does not undo combat damage or prior-wave structures.
 
-The on-screen piece selector, orientation/rotation control and undo remain touch-first; canvas preview should agree with the explicit selected shape before any commit. The agreed UI contract updates the `#piece` label, cost, `data-shape` and `data-rotation` with a matching miniature 3×3 footprint; a persistent `#target` combat-only status shows selected target/health or prompts a new tap. Implemented and verified in v0.3 automated and live desktop smoke checks; physical iOS acceptance remains open. No keyboard is required. Preserve cannon, tower and repair prices from v0.2 unless separately approved.
+The on-screen piece selector, orientation/rotation control and undo remain touch-first; canvas preview should agree with the explicit selected shape before any commit. The agreed UI contract updates the `#piece` label, cost, `data-shape` and `data-rotation` with a matching miniature 3×3 footprint; a persistent `#target` combat-only status shows selected target/health or prompts a new tap. Gameplay and platform agents are implementing the same contract; integration evidence remains pending. No keyboard is required. Preserve cannon, tower and repair prices from v0.2 unless separately approved.
 
 ### Fortified defenses and specialized weapons
 
@@ -120,6 +120,46 @@ All additions share existing placement validation, contextual cost/role cues and
 - Keep clear original combat effects (projectiles, damage, splash, trap activation) and usable mobile touch controls. The agreed UI contract uses `#upgrade`, `#gate`, `#mortar`, `#trap` tool buttons with prices; intro-only `#difficulty` select; collapsible phase-appropriate `#intelPanel` / `#reportPanel` with text in `#intel` / `#report`. Side deck scrolls on narrow/short landscape, essential battle action stays easy to reach, and touch targets are at least 44px where feasible.
 
 **Scope boundary:** Manual combat, wall variety, new defensive options, difficulty/intel/reports and original visual/mobile feedback are full v0.3 essentials. Deeper resources, openable gates, allied movement, audio, campaign and boss systems remain later work.
+
+## v0.4 Total Siege — current design contract
+
+The owner-approved v0.4 release emphasizes several enemies active together, coordinated amphibious pressure and clear counterplay. Retain manual targeting: cannons, mortars and towers fire on only the locked eligible enemy; no automatic acquisition or switching. Traps remain passive contact hazards. A new target tap is required after defeat or landing; explicit retargeting becomes meaningful when several threats coexist.
+
+### Coordinated waves and specialist squads
+
+- Naval formations arrive in small concurrent groups across distinct lanes: wave 1 uses singleton scouts, wave 2 begins grouped attacks, wave 3 onward uses groups of up to three ships. Landing craft deploy infantry at legal, different beach sectors rather than converging on a single spawn. Threat/landing indicators and fleet intel communicate the attack before the player commits.
+- In addition to raiders and archers, use these original fictional role types:
+  - **Sapper:** specialist against fortifications; readable abstract warning/wind-up followed by a stylized area wall-damage event. Fortified defenses and closed gates have meaningful resistance.
+  - **Heavy infantry:** high-HP armored frontline troop absorbing punishment and threatening barriers.
+  - **Crossbowman:** longer-range slower ranged opponent with a distinct silhouette and attack cue.
+  - **Commander:** squad leader whose nearby infantry receive understandable tactical buffs/coordination. Defeating leaders removes the associated buff, not an arbitrary hidden difficulty spike.
+- Squad members move/engage with coordinated objectives, preserve valid terrain/phase/paused behavior and use understandable formations. Enemy-specific attack timing, target roles and all kill/report counts remain deterministic when seeded.
+
+### Fortification response
+
+Gates remain single-cell buildable defenses. Closed gates block enemies and shots; open gates permit enemy movement/shots while continuing to occupy their construction cell. An explicit **Toggle gate** tool is free (0g), applicable only to existing gates in planning, preserving exact prior state in undo. Gate HP and current damage are unaffected by opening/closing. Fortified walls resist the specialized abstract attack better than ordinary walls; armor and resistance calculations remain legible and deterministic.
+
+### Original map selection
+
+| Map ID | Label | Intended terrain |
+|---|---|---|
+| `harbor` | Harbor Watch | Original harbor coastline / familiar baseline |
+| `cape` | Cinder Cape | Exposed headland with different landing sectors |
+| `inlet` | Moonbreak Inlet | Recessed bay and distinct approach lanes |
+
+Map choice is available before starting and preserved across restart. Local best scores are isolated by map and difficulty; Harbor Watch/Normal preserves the original score key. All maps use an original shared game grid; use the selected shoreline and legal beach definitions for building and amphibious movement, while the fortress and starting structures remain in legal land. Different terrain should be meaningful for defense without requiring a keyboard or precise tiny-cell tapping.
+
+### Standalone boss and presentation
+
+An original **Dreadwake** flagship encounter occurs at wave 6 and repeats every sixth wave. Boss arrival, threat/health and attack cues are distinguishable; deliberate targeting and splash/defensive choices provide counterplay. Report boss defeat once, or a retreat if the flagship survives the timed battle. Reports also include landings. This is a standalone escalating-wave encounter, not a multi-map campaign with persistent chapter progression; full campaign mode moves to v0.5.
+
+Visually overhaul original procedural coastal landscapes, buildings, vessels, squads and effects with 16-bit-inspired pixel silhouettes and stronger silhouettes/contrast, not copied existing-game art. Use readable threat icons/text and stylized hit/splash/landing/wind-up cues; avoid relying only on color or sound. Optional original procedural non-music sound effects may emphasize action, with user gesture initialization, sound toggle and mute persistence where implemented. Sound is never required to understand the game.
+
+### Version and mobile continuity
+
+Detect available release updates and recover stale cached clients into the correct hosted release without mixing shell/assets or unexpectedly losing ongoing battles. The generated `play.html` is an identical fresh-entry shell that bypasses a legacy v0.2/v0.3 worker's root-page cache; direct users there if an old root page remains pinned. The current/new worker uses network-first verified play navigation with offline cached fallback, while root/index remains pinned to coherent cached release. Register/check updates at launch, focus and visibility changes. A waiting worker prompts activation; ask before replacing an in-progress session (READY/GAME OVER are safe), reload only the initiating tab on controller change, and notify other tabs to reopen rather than discarding their ongoing battles. Cannot retroactively add update checks to an old cached v0.3 root shell. Version recovery failures/offline retain a coherent last-known playable release where possible. Actual physical iPhone/iPad Safari update and installed-PWA lifecycle coverage are separate acceptance tasks. The UI remains landscape-first, touch-completable: intro-only `#map` selector near difficulty; free planning `#toggleGate`; combat-only `#threat` indicator; construction info, intel/report and user-gesture `#sound` control with pressed/mute state; update banner and explicit safe activation control.
+
+The locally verified model includes weighted inland route selection, group-lane separation, squads of raiders/archers in wave 2, shield guards from wave 3, sappers/crossbows from wave 4, commanders from wave 5, and boss from wave 6. Closed gates and fortified walls mitigate specialized fictional wall damage; commander buffs end when the leader is no longer in range/alive. See the independent QA record for balance, lane coverage, and report evidence. Audio is opt-in per page session; it is not music and sound playback on physical iOS is unverified. Full campaign progression, allied movement and extensive economy systems are deferred.
 
 ## Longer-term design
 

@@ -7,9 +7,9 @@ The game is delivered as a dependency-free static HTML/CSS/JavaScript applicatio
 ### Boundaries
 
 - **Simulation/state (`src/model.js`):** phase timer, wave generation, construction occupancy, damage, score, victory/defeat and restart. Pure ES module with zero DOM/Canvas references.
-- **Rendering (`src/render.js`):** procedural Canvas drawing; reads simulation state from `model.js` without mutating it.
+- **Rendering (`src/render.js`):** procedural Canvas drawing; reads simulation state from `model.js` without mutating it. Renderer holds presentation-only animation/effect state and optional gesture-gated original sound effects.
 - **Input & controller (`src/game.js`):** pointer/keyboard events unified across touch/mouse, transformed to world coordinates, HUD sync, and RAF loop; re-exports the public `model.js` and `render.js` API.
-- **Viewport & PWA (`src/platform.js`, `sw.js`):** fits the logical battlefield into available pixels without stretching and manages version-pinned service-worker caching. All relative module imports inside `src/` carry `?v=<release>` and are precached in `sw.js` (enforced by `scripts/verify.mjs`).
+- **Viewport & PWA (`src/platform.js`, `sw.js`):** fits the logical battlefield into available pixels without stretching and manages version-pinned service-worker caching and safe explicit activation of detected updates. v0.4 build generates an identical `play.html` recovery shell, network-first with coherent-version validation and pinned offline fallback; root/index remains pinned to the active release. All relative module imports inside `src/` carry `?v=<release>` and are precached in `sw.js` (enforced by `scripts/verify.mjs`).
 - **Presentation/UI (`index.html`, `styles.css`):** phase timer, controls, feedback, pause, accessibility and responsive safe-area layout.
 - **Persistence:** versioned, local save format when introduced; validate schema and recover gracefully from storage restrictions.
 - **Deployment:** static build output under the repository path; no server required to play the initial release.

@@ -7,4 +7,5 @@ await mkdir(dist);
 for (const entry of ['.nojekyll','index.html','styles.css','manifest.webmanifest','sw.js','assets','src']) {
   await cp(resolve(root,entry),resolve(dist,entry),{recursive:true});
 }
+await cp(resolve(root,'index.html'),resolve(dist,'play.html'));
 console.log('Built static GitHub Pages distribution in dist/');

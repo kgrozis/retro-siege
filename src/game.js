@@ -2,11 +2,11 @@
  * Retro Siege — browser input, HUD, and animation-loop controller.
  * Simulation lives in ./model.js; Canvas rendering lives in ./render.js.
  */
-import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.3.2';
-import { renderGame } from './render.js?v=0.3.2';
+import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.4.0';
+import { renderGame } from './render.js?v=0.4.0';
 
-export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, shoreColumn, ENEMY_TYPES, fleetForWave, SiegeGame } from './model.js?v=0.3.2';
-export { renderGame } from './render.js?v=0.3.2';
+export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, MAPS, shoreColumn, ENEMY_TYPES, fleetForWave, attackGroups, squadForWave, SiegeGame } from './model.js?v=0.4.0';
+export { renderGame } from './render.js?v=0.4.0';
 function mount() {
   const canvas = document.querySelector('#battlefield');
   if (!canvas) return null;
@@ -16,15 +16,15 @@ function mount() {
   ctx.imageSmoothingEnabled = false;
   const game = new SiegeGame();
   const $ = id => document.getElementById(id);
-  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty'].map(id => [id, $(id)]));
-  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel'].map(id => [id, $(id)]));
+  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty', 'map'].map(id => [id, $(id)]));
+  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel', 'threat'].map(id => [id, $(id)]));
   let cursor = null, pointer = null, pointerStart = null, pointerPhase = null, pointerWave = null, lastTick = performance.now(), visualTime = 0, previousHud = 0;
-  const recordKey = difficulty => 'retro-siege.highscore.v1' + (difficulty === 'normal' ? '' : '.' + difficulty);
-  let recordDifficulty = game.difficulty, highscore = 0;
+  const recordKey = (difficulty, map) => 'retro-siege.highscore.v1' + (difficulty === 'normal' ? '' : '.' + difficulty) + (map === 'harbor' ? '' : '.' + map);
+  let recordDifficulty = game.difficulty, recordMap = game.mapId, highscore = 0;
   function loadRecord() {
     highscore = 0;
-    recordDifficulty = game.difficulty;
-    try { highscore = Number(localStorage.getItem(recordKey(recordDifficulty))) || 0; } catch { /* private mode */ }
+    recordDifficulty = game.difficulty; recordMap = game.mapId;
+    try { highscore = Number(localStorage.getItem(recordKey(recordDifficulty, recordMap))) || 0; } catch { /* private mode */ }
   }
   loadRecord();
 
@@ -39,10 +39,10 @@ function mount() {
     setText(labels.wave, game.wave);
     const seconds = Math.ceil(game.time);
     setText(labels.timer, Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
-    if (recordDifficulty !== game.difficulty) loadRecord();
+    if (recordDifficulty !== game.difficulty || recordMap !== game.mapId) loadRecord();
     if (game.score > highscore) {
       highscore = game.score;
-      try { localStorage.setItem(recordKey(recordDifficulty), String(highscore)); } catch { /* no storage */ }
+      try { localStorage.setItem(recordKey(recordDifficulty, recordMap), String(highscore)); } catch { /* no storage */ }
     }
     setText(labels.highscore, highscore);
     const selected = game.lockedTarget();
@@ -53,6 +53,16 @@ function mount() {
         Math.max(0, Math.ceil(selected.hp / selected.maxHp * 100)) + '%' +
         (coverage.compatible === 0 ? ' · No weapon' : coverage.inRange === 0 ? ' · Out of range' : ' · Locked'));
     }
+    if (labels.threat) {
+      const threat = game.threatStatus();
+      labels.threat.hidden = game.phase !== 'combat';
+      setText(labels.threat, threat.ships + ' ships · ' + threat.infantry + ' infantry' +
+        (threat.bossWindup ? ' · Boss broadside!' : threat.sappers ? ' · Sapper strike!' : threat.boss ? ' · Boss' : threat.transports ? ' · Landing threat' : ''));
+    }
+    if (controls.map) {
+      controls.map.disabled = game.phase !== 'intro';
+      controls.map.value = game.mapId;
+    }
     if (controls.difficulty) {
       controls.difficulty.disabled = game.phase !== 'intro';
       controls.difficulty.value = game.difficulty;
@@ -61,9 +71,15 @@ function mount() {
     if (labels.intelPanel) labels.intelPanel.hidden = !['intro', 'build'].includes(game.phase);
     if (labels.intel) {
       const intel = game.waveIntel();
+      const lanes = ['North', 'Center', 'South'];
+      const beachNames = intel.landingBeaches.map(row => lanes[game.map.beaches.indexOf(row)]);
       setText(labels.intelTitle, 'Fleet intel · ' + intel.total + ' ships');
-      setText(labels.intel, 'Wave ' + intel.wave + ' · ' + intel.total + ' ships\n' +
-        Object.entries(intel.counts).map(([type, count]) => typeData[type].label + ': ' + count).join(' · '));
+      setText(labels.intel, game.map.label + ' · Wave ' + intel.wave +
+        '\n' + intel.total + ' ships in ' + intel.groups.length + ' group' + (intel.groups.length === 1 ? '' : 's') +
+        '\n' + Object.entries(intel.counts).map(([type, count]) => typeData[type].label + ': ' + count).join(' · ') +
+        (beachNames.length ? '\nLanding beaches: ' + beachNames.join(', ') +
+          '\nPotential squad: ' + Object.entries(intel.squadCounts).map(([type, count]) => typeData[type].label + ' ×' + count).join(' · ') : '') +
+        (intel.boss ? '\nWARNING: Dreadwake flagship' : ''));
     }
     if (labels.reportPanel) labels.reportPanel.hidden = !game.lastReport || !['build', 'lost'].includes(game.phase);
     if (labels.report) {
@@ -72,7 +88,8 @@ function mount() {
       if (report) setText(labels.report, 'Wave ' + report.wave + ' ' + (report.outcome === 'cleared' ? 'repelled' : 'lost') +
         '\nShips sunk: ' + report.shipsSunk + ' · Infantry defeated: ' + report.infantryDefeated +
         '\nDamage taken: ' + report.damageTaken + ' HP (fort ' + report.fortDamage + ', defenses ' + report.defenseDamage + ')' +
-        '\nGold earned: ' + report.goldEarned);
+        '\nGold earned: ' + report.goldEarned + ' · Landings: ' + report.landings +
+        (report.bossSunk ? '\nDreadwake sunk!' : report.bossRetreated ? '\nDreadwake repelled, not sunk.' : ''));
       else setText(labels.report, '');
     }
     const idleHint = game.phase === 'combat'
@@ -81,7 +98,7 @@ function mount() {
     const preview = build && cursor ? game.placementResult(Math.floor(cursor.x / CELL), Math.floor(cursor.y / CELL)) : null;
     setText(labels.hint, game.paused ? 'Game paused.' : preview ? preview.cost + ' gold — ' + preview.reason + '.' :
       game.messageTime > 0 || ['intro', 'lost'].includes(game.phase) ? game.message : idleHint);
-    for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap']) {
+    for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap']) {
       const el = controls[tool];
       if (el) {
         el.disabled = !build;
@@ -122,8 +139,9 @@ function mount() {
       y: clamp((event.clientY - r.top) * HEIGHT / r.height, 0, HEIGHT - .001) };
   }
 
-  for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap']) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
+  for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap']) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
   controls.difficulty?.addEventListener('change', () => { game.setDifficulty(controls.difficulty.value); syncHud(); });
+  controls.map?.addEventListener('change', () => { game.setMap(controls.map.value); syncHud(); });
   controls.piece?.addEventListener('click', () => { game.cyclePiece(); syncHud(); });
   controls.undo?.addEventListener('click', () => { game.undo(); cursor = null; syncHud(); });
   controls.rotate?.addEventListener('click', () => { game.rotate(); syncHud(); });
@@ -170,6 +188,7 @@ function mount() {
     else if (event.key === '6') game.setTool('upgrade');
     else if (event.key === '7') game.setTool('mortar');
     else if (event.key === '8') game.setTool('trap');
+    else if (event.key === '9') game.setTool('toggleGate');
     else if (event.key.toLowerCase() === 'c') game.cyclePiece();
     else if (event.key.toLowerCase() === 'u') game.undo();
     else if (event.key.toLowerCase() === 'r') game.rotate();

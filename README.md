@@ -38,7 +38,7 @@ npm run build
 
 ### Connect the GitHub repository
 
-The public GitHub repository [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) contains the initial playable prototype. [Play the live game](https://kgrozis.github.io/retro-siege/). CI and GitHub Pages deployment passed, and a live desktop browser smoke test verified the core controls. Public visibility exposes the source code. Private repositories require an eligible GitHub plan/organization to publish GitHub Pages.
+The public GitHub repository [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) contains the playable prototype and its development roadmap. [Play the live game](https://kgrozis.github.io/retro-siege/). CI and GitHub Pages deployment passed, and a live desktop browser smoke test verified the core controls. Public visibility exposes the source code. Private repositories require an eligible GitHub plan/organization to publish GitHub Pages.
 
 If GitHub CLI is not installed:
 
@@ -96,4 +96,22 @@ After a successful HTTPS deployment, open the verified Pages URL in Safari, rota
 - [Agent instructions](AGENTS.md): engineering workflow and team responsibilities
 - [Changelog](CHANGELOG.md): release history
 
-**Status:** v0.3 Art of Defense is live on [GitHub Pages](https://kgrozis.github.io/retro-siege/) — manual aiming, expanded original wall pieces, fortified walls, closed gate barricades, mortars, traps, wave intelligence, difficulty and battle reports, plus improved touch/visual feedback. All 28 Node tests, scaled touch, independent QA, CI, deployment and live desktop smoke passed. Physical iPhone/iPad Safari and installed-PWA acceptance remain unverified.
+**Status:** v0.3 Art of Defense is the verified hosted baseline; remote main includes v0.3.1 refinements and the v0.3.2 model/render/controller refactor ([PR #21](https://github.com/kgrozis/retro-siege/pull/21), [PR #22](https://github.com/kgrozis/retro-siege/pull/22)). The existing hosted game is available on [GitHub Pages](https://kgrozis.github.io/retro-siege/). v0.4 Total Siege is a locally verified release candidate (46 Node tests, static/scale-input checks, independent replay QA and production build passed; CI and live publication pending): simultaneous fleet groups and multi-beach landings, specialist enemy squads, operable gates, three original selectable maps, boss encounter, 16-bit visual overhaul, optional original non-music effects and stale-version recovery. Full campaign mode is deferred to v0.5. Physical iPhone/iPad Safari and installed-PWA acceptance remain separately unverified. See the [development status](docs/DEVELOPMENT_STATUS.md) and [release checklist](docs/RELEASE_CHECKLIST.md) for evidence.
+
+## Development roadmap
+
+Owner-approved milestone sequence; future feature/content targets are plans, not release dates or already-available features.
+
+| Version | Milestone | Scope |
+|---|---|---|
+| 0.1–0.3 | Arcade Foundations → Land Invasion → Art of Defense | Playable prototype, mixed fleet and infantry, manual targeting and tactical construction; hosted baseline. |
+| 0.4 | **Total Siege** | Coordinated fleets, multi-beach invasions, specialist squads, gates, three maps, flagship boss, original 16-bit visuals, optional sound effects and update recovery. |
+| 0.5 | **Conquest Campaign** | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, unlocks. |
+| 0.6 | **Living Fortress** | Barracks, resources, technology and fortress upgrades. |
+| 0.7 | **Naval Warfare** | Friendly fleet, ship orders and naval missions. |
+| 0.8 | **Legendary Commanders** | Eight original commanders and skills, rival generals, survival/sandbox/daily challenge modes, records. |
+| 0.9 | **Arcade Deluxe** | 32-bit-inspired original art, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing. |
+| 1.0 | **Definitive Release** | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability. |
+| 1.1+ | **Multiplayer (separate initiative)** | Explore online multiplayer via dedicated backend; scope, modes and dates not committed. |
+
+All releases retain touch-first iOS Safari and GitHub Pages hosting. See the [roadmap](docs/ROADMAP.md) for acceptance gates and the [release checklist](docs/RELEASE_CHECKLIST.md) for verified results. Real-time multiplayer is distinct from the current online-hosted single-player game.

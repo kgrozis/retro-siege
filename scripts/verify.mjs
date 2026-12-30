@@ -11,7 +11,7 @@ const base = 'https://example.test/retro-siege/';
 const localPath = ref => new URL(ref,base).pathname.slice(new URL(base).pathname.length);
 assert.ok(html.includes(`name="retro-siege-release" content="${version}"`), 'HTML release marker must match package.');
 assert.ok(html.includes(`>v${version.split('.').slice(0,2).join('.')}</span>`), 'Visible release version must match package.');
-for (const id of ['battlefield','wall','cannon','repair','tower','upgrade','gate','mortar','trap','piece','undo','rotate','difficulty','difficultyPanel','intel','intelPanel','report','reportPanel','target','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
+for (const id of ['battlefield','wall','cannon','repair','tower','upgrade','gate','toggleGate','mortar','trap','piece','undo','rotate','difficulty','map','difficultyPanel','sound','threat','updateBanner','updateStatus','applyUpdate','dismissUpdate','intel','intelPanel','report','reportPanel','target','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
   assert.ok(new RegExp(`id=["']${id}["']`).test(html), `Missing #${id}`);
 }
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
@@ -26,7 +26,7 @@ assert.ok(html.includes('viewport-fit=cover'), 'Missing iOS safe-area viewport b
 for(const shape of ['pair','corner','single','straight3','square','junction','stagger','cross']) assert.ok(styles.includes(`data-shape="${shape}"`), `Missing footprint style: ${shape}`);
 assert.ok(styles.includes('safe-area-inset-left') && styles.includes('100dvh') && styles.includes('touch-action:none'), 'Missing mobile layout or canvas touch protections.');
 const manifest = JSON.parse(await readFile(at('manifest.webmanifest'),'utf8'));
-assert.equal(manifest.start_url,'./','Start URL must stay project-relative on GitHub Pages.');
+assert.equal(manifest.start_url,'./play.html','PWA start must use project-relative online recovery path.');
 assert.equal(manifest.scope,'./','Scope must stay project-relative on GitHub Pages.');
 assert.equal(manifest.display,'standalone');
 references.push(...manifest.icons.map(icon=>icon.src));
@@ -38,10 +38,17 @@ for (const icon of manifest.icons) {
 }
 const sw = await readFile(at('sw.js'),'utf8');
 assert.ok(sw.includes(`const RELEASE = '${version}'`) && sw.includes(`retro-siege-v${version}`),'Service worker version must match package.');
-assert.ok(!/self\.skipWaiting\s*\(/.test(sw), 'Service worker must keep in-flight client release pinned.');
+assert.ok(sw.includes("event.data?.type === 'ACTIVATE_UPDATE'"), 'Explicit worker activation protocol missing.');
+assert.ok(sw.includes("const PLAY = url('./play.html')"), 'Recovery shell not precached.');
+assert.ok(html.includes('data-sound-label'),'Sound UI contract missing.');
+for(const map of ['harbor','cape','inlet']) assert.ok(html.includes(`value="${map}"`), `Missing map option ${map}`);
+const buildScript = await readFile(at('scripts/build.mjs'),'utf8');
+const localServer = await readFile(at('scripts/serve.mjs'),'utf8');
+assert.ok(buildScript.includes("cp(resolve(root,'index.html'),resolve(dist,'play.html'))"),'Build must generate identical play alias.');
+assert.ok(localServer.includes("['/','/play.html']"),'Local server must alias play.html.');
 for(const ref of references) assert.ok(sw.includes(`'./${localPath(ref)}'`), `Missing precached asset: ${ref}`);
 references.push(...[...sw.matchAll(/['"](\.\/[^'"]*?\.(?:html|css|js|png|svg|webmanifest))['"]/g)].map(m=>m[1]));
-for (const reference of new Set(references)) assert.ok((await stat(at(localPath(reference)))).isFile(), `Broken path: ${reference}`);
+for (const reference of new Set(references)) assert.ok((await stat(at(localPath(reference)==='play.html'?'index.html':localPath(reference)))).isFile(), `Broken path: ${reference}`);
 async function checkJs(dir) {
   for (const item of await readdir(dir,{withFileTypes:true})) {
     const path = resolve(dir,item.name);

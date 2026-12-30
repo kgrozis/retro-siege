@@ -4,17 +4,20 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const script = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const markup = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const release = pkg.version;
 const scope = 'https://example.test/retro-siege/';
 const current = `retro-siege-v${release}`;
 const shellUrl = scope + 'index.html';
+const playUrl = scope + 'play.html';
+const markupFor = version => markup.replaceAll(release,version);
 
-function harness(shellRelease = release) {
+function harness({ shellRelease = release, playMarkup, networkMarkup, networkError = false } = {}) {
   const handlers = new Map();
   const stores = new Map();
-  const downloaded = [];
-  let claimed = false;
+  const downloaded = [], networkRequests = [];
+  let claimed = false, skipped = 0;
   const fakeCache = name => {
     if (!stores.has(name)) stores.set(name,new Map());
     const store = stores.get(name);
@@ -22,15 +25,13 @@ function harness(shellRelease = release) {
       async addAll(requests) {
         for (const request of requests) {
           downloaded.push(request);
-          const body = request.url === shellUrl
-            ? `<meta name="retro-siege-release" content="${shellRelease}">`
+          const body = request.url === shellUrl ? markupFor(shellRelease)
+            : request.url === playUrl ? (playMarkup ?? markupFor(shellRelease))
             : `cached ${request.url}`;
           store.set(request.url, new Response(body));
         }
       },
-      async match(key) {
-        return store.get(typeof key === 'string' ? key : key.url)?.clone();
-      }
+      async match(key) { return store.get(typeof key === 'string' ? key : key.url)?.clone(); }
     };
   };
   const caches = {
@@ -41,12 +42,18 @@ function harness(shellRelease = release) {
   const self = {
     registration: { scope },
     clients: { claim: async () => { claimed = true; } },
+    skipWaiting: async () => { skipped++; },
     addEventListener: (name,action) => handlers.set(name,action)
   };
-  runInNewContext(script, { self, caches, URL, Request, Response });
-  const dispatch = (name) => {
+  const fetchNetwork = async (req,options) => {
+    networkRequests.push({req,options});
+    if (networkError) throw new Error('offline');
+    return new Response(networkMarkup ?? markup, {status:200});
+  };
+  runInNewContext(script, { self, caches, URL, Request, Response, fetch:fetchNetwork });
+  const dispatch = (name,extra={}) => {
     let pending;
-    handlers.get(name)({ waitUntil: promise => { pending = promise; } });
+    handlers.get(name)({ waitUntil: promise => { pending = promise; }, ...extra });
     return pending;
   };
   const fetch = (url,mode='same-origin',method='GET') => {
@@ -57,58 +64,91 @@ function harness(shellRelease = release) {
     });
     return response;
   };
-  return { dispatch, fetch, stores, downloaded, claimed: () => claimed };
+  return { dispatch, fetch, stores, downloaded, networkRequests, claimed: () => claimed, skipped:()=>skipped };
 }
 
-test('installs all versioned core files atomically using HTTP cache reload', async () => {
+test('installs both identical shells and versioned core files atomically; no auto skipWaiting', async () => {
   const app = harness();
   await app.dispatch('install');
   const filePaths = app.downloaded.map(request => request.url);
   assert.ok(filePaths.includes(shellUrl));
+  assert.ok(filePaths.includes(playUrl));
   for (const resource of ['styles.css','src/platform.js','src/model.js','src/render.js','src/game.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png']) {
     assert.ok(filePaths.includes(`${scope}${resource}?v=${release}`),`Missing precache ${resource}`);
   }
   assert.ok(app.downloaded.every(request => request.cache === 'reload'));
-  assert.equal(app.stores.get(current).size,11);
+  assert.equal(app.stores.get(current).size,12);
+  assert.equal(app.skipped(),0);
 });
-
-test('refuses installation and drops partial cache on mismatched shell release', async () => {
-  const app = harness('0.2.0');
-  app.stores.set('retro-siege-v0.2.0',new Map());
-  await assert.rejects(app.dispatch('install'),/release shell is not yet available/);
-  assert.equal(app.stores.has(current),false);
-  assert.equal(app.stores.has('retro-siege-v0.2.0'),true);
+test('refuses mismatched releases or divergent index/play shells without deleting active predecessor', async () => {
+  for (const options of [{shellRelease:'0.3.0'},{playMarkup:markup+'<!-- different bytes -->'},{playMarkup:markup.replace(`game.js?v=${release}`,'game.js?v=0.3.0')}]) {
+    const app = harness(options);
+    app.stores.set('retro-siege-v0.3.0',new Map());
+    await assert.rejects(app.dispatch('install'),/release shell is not yet available or inconsistent/);
+    assert.equal(app.stores.has(current),false);
+    assert.equal(app.stores.has('retro-siege-v0.3.0'),true);
+  }
 });
-
+test('only explicit activation message invokes skipWaiting; release query replies', async () => {
+  const app = harness();
+  await app.dispatch('install');
+  let answer;
+  app.dispatch('message',{data:{type:'GET_RELEASE'},ports:[{postMessage:data=>{answer=data;}}]});
+  assert.equal(answer.release,release);
+  app.dispatch('message',{data:{type:'NOT_ACTIVATION'}});
+  assert.equal(app.skipped(),0);
+  await app.dispatch('message',{data:{type:'ACTIVATE_UPDATE'}});
+  assert.equal(app.skipped(),1);
+});
 test('activation drops prior Retro Siege caches but preserves unrelated cache', async () => {
   const app = harness();
   await app.dispatch('install');
-  app.stores.set('retro-siege-v0.1.0',new Map());
-  app.stores.set('retro-siege-v0.2.0',new Map());
+  for(const version of ['0.1.0','0.2.0','0.3.0','0.3.2']) app.stores.set('retro-siege-v'+version,new Map());
   app.stores.set('retro-flag-v1.0.0',new Map());
   await app.dispatch('activate');
   assert.equal(app.stores.has(current),true);
-  assert.equal(app.stores.has('retro-siege-v0.1.0'),false);
-  assert.equal(app.stores.has('retro-siege-v0.2.0'),false);
+  for(const version of ['0.1.0','0.2.0','0.3.0','0.3.2']) assert.equal(app.stores.has('retro-siege-v'+version),false);
   assert.equal(app.stores.has('retro-flag-v1.0.0'),true);
   assert.equal(app.claimed(),true);
 });
-
-test('navigation and same-release assets always use complete cached release', async () => {
-  const app = harness();
+test('root/index navigation and same-release assets stay on complete cached release', async () => {
+  const app = harness({networkMarkup:markupFor('9.0.0')});
   await app.dispatch('install');
   const navigate = await app.fetch(scope + '?install=1','navigate');
-  assert.equal(navigate.status,200);
-  assert.match(await navigate.text(),new RegExp(release.replaceAll('.','\\.')));
-  const directShell = await app.fetch(shellUrl,'navigate');
-  assert.equal(directShell.status,200);
+  assert.equal(await navigate.text(),markup);
+  assert.equal(await (await app.fetch(shellUrl,'navigate')).text(),markup);
   const asset = await app.fetch(`${scope}src/game.js?v=${release}`);
   assert.equal(await asset.text(),`cached ${scope}src/game.js?v=${release}`);
   app.stores.get(current).delete(`${scope}src/game.js?v=${release}`);
   const missing = await app.fetch(`${scope}src/game.js?v=${release}`);
-  assert.equal(missing.status,503,'Missing core file cannot mix a newer network asset into active release.');
+  assert.equal(missing.status,503);
+  assert.equal(app.networkRequests.length,0,'Root assets never refresh independently.');
 });
-
+test('play recovery fetches a coherent newer release online without modifying pinned cache', async () => {
+  const nextMarkup = markupFor('9.0.0');
+  const app = harness({networkMarkup:nextMarkup});
+  await app.dispatch('install');
+  assert.equal(await (await app.fetch(playUrl+'?launch=1','navigate')).text(), nextMarkup);
+  assert.equal(app.networkRequests.length,1);
+  assert.equal(app.networkRequests[0].options.cache,'reload');
+  assert.equal(await (await app.fetch(scope,'navigate')).text(),markup);
+  assert.equal(await (await app.stores.get(current).get(playUrl).clone()).text(),markup);
+});
+test('play recovery falls back to verified pinned shell when offline, stale, malformed, or mixed', async () => {
+  for(const options of [
+    {networkError:true},
+    {networkMarkup:'<html>Not a release</html>'},
+    {networkMarkup:markupFor('0.3.2')},
+    {networkMarkup:markupFor('9.0.0').replace('game.js?v=9.0.0','game.js?v=0.3.0')},
+    {networkMarkup:markup+'<!-- changed same-release markup -->'}
+  ]) {
+    const app = harness(options);
+    await app.dispatch('install');
+    const page = await app.fetch(playUrl,'navigate');
+    assert.equal(page.status,200);
+    assert.equal(await page.text(),markup);
+  }
+});
 test('future-version, external, unknown and non-GET requests are not intercepted', async () => {
   const app = harness();
   await app.dispatch('install');
