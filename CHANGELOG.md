@@ -2,9 +2,9 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
-## Unreleased — v0.4.0 Total Siege
+## v0.4.0 — Total Siege (hosted prototype)
 
-**Local release candidate passed 46/46 Node tests, static/scaled-touch checks, independent deterministic model review and production build; CI and live publication pending:**
+**Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/play.html); [PR #23](https://github.com/kgrozis/retro-siege/pull/23), [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989) and [deployment](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) passed. 46/46 automated tests, independent deterministic model QA, production build and live desktop smoke passed. Physical iOS and installed-PWA acceptance remain open.**
 
 - Simultaneous coordinated naval attack groups, multi-beach landings and specialist infantry/squads (sappers, heavy infantry, crossbowmen, commanders).
 - Operable closed/open gates, fortified resistance, threat indicators and preserved manual target lock.

@@ -2,13 +2,13 @@
 
 **Milestone:** v0.4.0 Total Siege.
 
-**Status:** Local v0.4 release candidate PASS — integrated, independently retested; CI and Pages publication pending. v0.3 is the last directly verified hosted baseline.
+**Status:** v0.4 hosted prototype released — independent QA, CI, Pages and live desktop smoke PASS. Physical iOS acceptance remains open.
 
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access).
 
-**Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.3) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261063).
+**Last verified deployment:** [LIVE — Retro Siege v0.4](https://kgrozis.github.io/retro-siege/play.html) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52771201941).
 
-The product owner positively playtested earlier versions; device and OS were unspecified. The owner reported seeing v0.2 after the original v0.3 deployment; stale-version recovery is therefore a current release requirement. The latest remote main contains v0.3.2 after PR #21 (refinements) and PR #22 (module split); see historical refinement evidence below. Physical iPhone/iPad Safari and installed-PWA update testing remain separate and unverified.
+The product owner positively playtested earlier versions; device and OS were unspecified. The owner reported seeing v0.2 after the original v0.3 deployment; stale-version recovery is therefore a current release requirement. The v0.4 release preserves v0.3.2 after PR #21 (refinements) and PR #22 (module split); see historical refinement evidence below. Physical iPhone/iPad Safari and installed-PWA update testing remain separate and unverified.
 
 ## Current sprint dashboard
 
@@ -30,7 +30,7 @@ The product owner positively playtested earlier versions; device and OS were uns
 - **Platform specialist:** activated for map/gate/threat/input UI, release asset/version/cache recovery and automated scaled-input/service-worker tests.
 - **Coordinating agent:** owns original visual/effects and audio integration, issue/release workflow, integration, independent review and Pages publication.
 
-Persistent role definitions do not imply independently running agents. Local v0.4 integrated candidate evidence follows; production publication is still pending.
+Persistent role definitions do not imply independently running agents. Integrated v0.4 evidence and production verification follow.
 
 ## Independent v0.4 candidate QA — local evidence
 
@@ -43,11 +43,12 @@ Persistent role definitions do not imply independently running agents. Local v0.
 - **Scaled touch and update:** Smoke confirms map/difficulty selection and score isolation, gate toggle/undo, threat indicator, audio opt-in/mute, hover, hotkeys 5–9, cancellation, combat lockout plus previous targeting/construction. Eight simulated worker tests cover atomic complete shell installation, version mismatch, stale/mixed/malformed play recovery rejection, offline fallback, explicit activation and pinned caches; five platform tests cover launch/foreground checking, confirmation/cancel, timeout and cross-tab safe reload. Platform specialist also executed the legacy v0.3.2 worker and confirmed that it does not intercept `play.html` navigation. Local source reviewed; actual browser layout, service-worker lifecycle and sound playback require live/device evidence.
 - **Visual evidence:** Coordinating agent rendered native Canvas screenshots for all three maps and checked coastline smoothing, fort/sprites, gate/build terrain, boss and sapper wind-up. This is original procedural raster output inspection, not browser viewport or iOS testing. Local Chromium launcher lacked its underlying binary, so this reviewer did not run a local browser.
 
-## Current release risks and next actions
+## Release evidence and next actions
 
-1. **Local independent QA disposition: PASS.** No remaining P0 local candidate blocker found. Recommend hosted prototype release once CI, deploy and representative live smoke pass.
-2. Verify GitHub CI, Pages and actual v0.4 live shell/asset/version/controls. Generated fresh-entry `play.html` is a recovery path for old v0.2/v0.3 root clients: legacy cached scripts cannot gain new update checks retroactively. Document actual recovery after release, not an unconditional guarantee.
-3. Verify physical iPhone/iPad Safari, representative narrow landscape/portrait rotation and installed PWA update/offline, sound playback and input readability. Issues [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2), [#4](https://github.com/kgrozis/retro-siege/issues/4) remain separate.
+- [PR #23](https://github.com/kgrozis/retro-siege/pull/23) merged; [PR CI](https://github.com/kgrozis/retro-siege/actions/runs/52771059367), [main CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989) and [Pages deployment](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) passed.
+- Live desktop browser smoke: v0.4 READY; Cinder Cape selected; gate purchase (180→155g), free open and undo; sound opt-in/mute; DEFEND and threat count with two simultaneous scouts; blank tap remained unlocked, explicit scout tap showed Locked and cannon shots; restart retained map and reset gold. Physical iOS, actual audio playback, later-wave browser visuals and installed PWA lifecycle remain separate.
+- The fresh-entry [play.html](https://kgrozis.github.io/retro-siege/play.html) loaded v0.4 directly. Actual migration from a legacy installed iOS PWA is not verified; use this link to bypass a pinned older root shell.
+- Next: product owner playtest and physical iPhone/iPad, installed-PWA update/offline ([#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2), [#4](https://github.com/kgrozis/retro-siege/issues/4)); plan v0.5 campaign after feedback.
 
 **Deferred:** full persistent Conquest Campaign (v0.5), Living Fortress economy (v0.6), friendly fleet movement (v0.7), commanders and additional modes (v0.8), more presentation/polish (v0.9), definitive release gates (v1.0), possible multiplayer backend (v1.1+). See [roadmap](ROADMAP.md).
 

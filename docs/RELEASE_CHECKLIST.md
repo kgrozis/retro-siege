@@ -1,6 +1,6 @@
 # Release Checklist — v0.4 Total Siege
 
-**Candidate status:** Local independent QA PASS: integrated tests/build and deterministic model checks passed. CI and Pages/live browser remain pending; physical iOS and installed-PWA acceptance remain separate. Last verified hosted baseline is v0.3.
+**Release status:** v0.4 hosted prototype released. Independent QA, [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) and representative live desktop browser smoke passed; physical iOS and installed-PWA acceptance remain separate.
 
 Work tracked in [#17 — Platform/QA](https://github.com/kgrozis/retro-siege/issues/17), [#18 — Art/audio](https://github.com/kgrozis/retro-siege/issues/18), [#19 — Fleet and squads](https://github.com/kgrozis/retro-siege/issues/19) and [#20 — Gates/maps/boss](https://github.com/kgrozis/retro-siege/issues/20). Preserve the v0.3.1 and v0.3.2 refinement/module-split regression tests.
 
@@ -11,7 +11,7 @@ Work tracked in [#17 — Platform/QA](https://github.com/kgrozis/retro-siege/iss
 - [x] Sapper abstract wind-up and telegraphed area wall damage are readable and deterministic; interruption/destroyed-unit behavior, fortified/gate resistance and affected-defense/report accounting pass.
 - [x] Heavy infantry has distinct durability/resistance or frontline behavior; crossbowman longer-range attack; commander buff/squad coordination and removal on death; each has a distinct visual/threat cue.
 - [x] Squad movement/attack obeys map/phase/pause in tested scenarios; no defeated-unit actions, duplicate kills or observed path stalls in seeded checks.
-- [x] Native Canvas and source review confirm distinct enemy attack, danger and threat cues not dependent solely on sound/color; browser legibility remains separately pending.
+- [x] Native Canvas and source review confirm distinct enemy attack, danger and threat cues not dependent solely on sound/color; browser review verified representative ships and target indicators; specialist/boss browser review remains separate.
 - [x] Eligible friendly weapons obey single explicit lock, no automatic selection/switch, blank tap/target defeat/beaching/phase boundary clears, already-launched projectiles cannot retarget; towers infantry-only.
 
 ## Gate, maps, and standalone boss
@@ -38,7 +38,7 @@ Work tracked in [#17 — Platform/QA](https://github.com/kgrozis/retro-siege/iss
 - [x] Automatic worker update check on load/focus/visible, waiting version notice and explicit activation; unsafe active session requires confirmation; only initiating tab reloads, others keep existing battle and see reload notice. No retroactive update guarantee to pre-v0.4 cached root page.
 - [x] Local full automated `npm test`, independent seeded/model reviews, scaled-input and service-worker tests plus `npm run build` pass.
 - [x] Several deterministic seeds across maps/modes and ordinary retarget (roughly 0.75–1.25s) show viable initial waves and increased simultaneous enemy pressure; idle weapons do not auto-fire. Check mixed encounters, boss, and prior reports/targeting/construction regressions.
-- [ ] CI and Pages pass, current version and representative new controls/attack/visuals live. Fresh-entry URL and update controls verified separately from physical-device/installed-PWA testing.
+- [x] CI and Pages pass; current version and representative new controls, ships and manual targeting verified at [fresh-entry URL](https://kgrozis.github.io/retro-siege/play.html). Update-control lifecycle is covered by simulation; physical-device/installed-PWA testing remains open.
 
 ## Independent QA disposition
 
@@ -48,12 +48,12 @@ Work tracked in [#17 — Platform/QA](https://github.com/kgrozis/retro-siege/iss
 | Independent model/map/assault balance | PASS | 105 seeded runs, 3,300 formation schedules, 7,080 infantry position samples; no idle shots/kills; all maps/beaches and all 11 roles. |
 | Scaled touch and cache simulation | PASS | Both scaled pointer flows; 8 SW and 5 update-controller tests. Not physical touch/layout or actual PWA operation. |
 | Native Canvas visual inspection | PASS (coordinating agent) | Three original maps, coast, gate, fort/sprites, boss and sapper telegraph. Not real browser/device. |
-| Live browser | Pending | Actual viewport smoke, recovery and sound playback still pending. |
+| Live browser | PASS (representative desktop smoke) | v0.4 fresh entry, map, gates, threat counts, manual aim/shots, restart and sound toggle passed. Later-wave visual/sound playback/device tests not established. |
 | Physical iPhone Safari | Unverified | — |
 | Physical iPad Safari | Unverified | — |
-| v0.4 live Pages | Pending | — |
+| v0.4 live Pages | PASS | [Deployment](https://github.com/kgrozis/retro-siege/actions/runs/52771201941), [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989), [play](https://kgrozis.github.io/retro-siege/play.html). |
 
-**Release decision:** Independent local QA PASS; no unresolved P0 local implementation blocker found. Recommend hosted prototype shipment after successful CI and live Pages smoke. Actual iOS and installed-PWA acceptance remain unverified; mark hosted prototype published only with real workflow/deployment evidence.
+**Release decision:** Hosted prototype shipped after independent QA, CI, deployment and representative live desktop smoke. Actual iOS and installed-PWA acceptance remain unverified.
 
 ---
 
