@@ -8,7 +8,7 @@ const port = Number(process.env.PORT || 4173);
 const server = http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const path = resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
+    const path = resolve(root, '.' + decodeURIComponent(['/','/play.html'].includes(url.pathname) ? '/index.html' : url.pathname));
     if (!path.startsWith(root + sep)) { res.writeHead(403).end('Forbidden'); return; }
     const file = await stat(path);
     if (!file.isFile()) { res.writeHead(404).end('Not found'); return; }

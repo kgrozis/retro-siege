@@ -1,12 +1,12 @@
 {
   "name": "retro-siege",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "description": "Mobile-first, dependency-free coastal defense arcade game",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node scripts/verify.mjs && node tests/game-smoke.cjs && node --test tests/model.test.mjs tests/service-worker.test.mjs",
+    "test": "node scripts/verify.mjs && node tests/game-smoke.cjs && node --test tests/model.test.mjs tests/service-worker.test.mjs tests/platform-update.test.mjs",
     "build": "node scripts/build.mjs"
   },
   "engines": {

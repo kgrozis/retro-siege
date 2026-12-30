@@ -1,18 +1,59 @@
 # Chief of Staff — Development Status
 
-**Milestone:** v0.3.0 Art of Defense — full sprint
+**Milestone:** v0.4.0 Total Siege.
 
-**Status:** v0.3 hosted prototype shipped — independent model, scaled-input, integrated tests, CI, Pages and live desktop smoke passed. Physical iOS acceptance remains open.
+**Status:** Local v0.4 release candidate PASS — integrated, independently retested; CI and Pages publication pending. v0.3 is the last directly verified hosted baseline.
 
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access).
 
 **Last verified deployment:** [LIVE — Retro Siege](https://kgrozis.github.io/retro-siege/) (v0.3) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261063).
 
-**Product owner:** Product Owner
-
-The product owner positively playtested v0.1 and v0.2. The device model, operating system and detailed procedure were unspecified, so positive user feedback does not count as verified physical iPhone/iPad acceptance.
+The product owner positively playtested earlier versions; device and OS were unspecified. The owner reported seeing v0.2 after the original v0.3 deployment; stale-version recovery is therefore a current release requirement. The latest remote main contains v0.3.2 after PR #21 (refinements) and PR #22 (module split); see historical refinement evidence below. Physical iPhone/iPad Safari and installed-PWA update testing remain separate and unverified.
 
 ## Current sprint dashboard
+
+| Role | v0.4 assignment | Status / evidence |
+|---|---|---|
+| Chief of staff | Owner scope, roadmap/backlog, implementation contracts and independent acceptance | Documentation, owner-approved future roadmap, issue links and independent QA complete; local candidate PASS |
+| Gameplay / Enemy AI | Simultaneous fleet groups, landing sectors, squads and specialist infantry, abstract sapper wind-up, boss | Integrated; [#19](https://github.com/kgrozis/retro-siege/issues/19); formation lanes, new squads, damage/kill accounting and manual lock verified |
+| Construction + Gameplay | Free build-only gate toggles, passability, fortified resistance, repair/undo | Integrated; [#20](https://github.com/kgrozis/retro-siege/issues/20); toggle, passability, resistance, repair/undo tests pass |
+| Campaign & progression | Three selectable original maps, distinct valid terrain/beaches, standalone boss and balanced opening | Integrated; [#20](https://github.com/kgrozis/retro-siege/issues/20); three maps, Dreadwake, map/difficulty-specific records and balance verified; campaign deferred to v0.5 |
+| Art & graphics | 16-bit-inspired original terrain, distinct enemy/defense and threat visual feedback | Integrated by coordinating agent; [#18](https://github.com/kgrozis/retro-siege/issues/18); original Canvas screenshots across all three maps checked (not browser rendering) |
+| Audio & cinematics | Optional original procedural non-music SFX and gesture-gated mute toggle | Integrated by coordinating agent; [#18](https://github.com/kgrozis/retro-siege/issues/18); smoke verifies opt-in/mute control; actual sound playback and device verification pending |
+| Platform & DevOps | Mobile map/gate/threat/audio UI, update recovery, coherent asset shell, scaled-input/cache test | Integrated; [#17](https://github.com/kgrozis/retro-siege/issues/17); 8 SW and 5 platform-update simulated tests, coherent release, scaled input and production build pass |
+| Independent QA | Verify concurrent attacks, maps/roles, gate/fortified behavior, boss, target lock, report, balance and input/cache regression | Independent local QA PASS; 46 Node tests, 105 seeded games, 3,300 fleet schedules, 7,080 land-position samples; physical Safari separate |
+
+### Actual agent sessions — v0.4
+
+- **Chief of staff:** activated to coordinate the scope, roadmap, issue-ready backlog, design and acceptance, then independently QA integrated model and input/cache.
+- **Gameplay specialist:** activated for concurrent waves, squad and specialist enemy model, maps/landings, gates and boss, related tests.
+- **Platform specialist:** activated for map/gate/threat/input UI, release asset/version/cache recovery and automated scaled-input/service-worker tests.
+- **Coordinating agent:** owns original visual/effects and audio integration, issue/release workflow, integration, independent review and Pages publication.
+
+Persistent role definitions do not imply independently running agents. Local v0.4 integrated candidate evidence follows; production publication is still pending.
+
+## Independent v0.4 candidate QA — local evidence
+
+- **Integrated tests:** Independently reran `npm test` (46/46 Node tests: 33 model, 8 service-worker, 5 platform-update), static/HUD/versioned assets and modules, 17 miniature-orientation checks and both scaled touch smoke flows; `npm run build` and `git diff --check` passed. This includes the v0.3.1 shoreline clearance, rotation getter, hover, hotkeys and canPlace regression, plus the v0.3.2 split module/cache contracts.
+- **105 deterministic replay comparisons:** 5 seeds (7, 19, 31, 123, 998) × 3 maps × 3 difficulties × 2 input styles, plus 15 reinforced Hard runs. Ordinary strategy: one added cannon/wave, initial gate and fortification, tower from wave 2, mortar from wave 3 as affordable, repair if fort HP below 83. Explicit targeting only, checking visible targets every approximately 0.75–1.25s after target loss and prioritizing transports/nearest threats. Model increment 0.1s; not physical tap accuracy. Reinforced Hard strategy adds a second cannon per wave from wave 2 as affordable, early mortar, repairs when damaged.
+- **Deliberate targeting:** 45/45 ordinary manual runs cleared wave 1; across each difficulty 15 runs. Easy 15/15 and Normal 15/15 cleared wave 6 and sank the boss (minimum fort HP 100 and 55 respectively). Ordinary Hard 14/15 reached wave 6, 4/15 cleared it (two boss sunk, two boss retreated); reinforced Hard 15/15 cleared wave 6 and sank the boss, minimum fort HP 90. Hard therefore rewards additional defenses; opening play and deliberately focused fire are viable. No claim every player or layout achieves these outcomes.
+- **No automatic fire:** 45/45 idle runs recorded zero friendly weapon shots and zero kills; none reached wave 3. Some survived the timed first wave, which is legitimate defensive survival, not auto-fire. During manual runs every new projectile observed was bound to the explicit lock at that simulation step. Intel counts matched spawn queue and report gold/damage categories matched actual values after every completed battle.
+- **Concurrent threats and map geometry:** Actual simultaneous peaks of seven ships and 17 enemies; all 11 enemy types appeared on each map across manual runs; all three beach rows per map observed, and Easy/Normal/Hard ordinary runs produced 11/23/89 landings respectively. Independent 3,300 fleet schedules (100 seeds × 3 maps × waves 2–12) confirmed same-group lane separation at least 58 world units after correcting the early escort/landing overlap. Isolated landings at all nine beach lanes checked 7,080 sampled infantry positions; none in water. Existing clearance test also covers shoreline barriers.
+- **Model rules:** Final regression suite covers distinct role armor, commander buff removal, crossbow range, abstract sapper wind-up/interruption/resistance, gate open/close and undo/routes/projectiles, Dreadwake telegraph/sink/retreat, timing/phase/pause, manual locks/no automatic selection, placement/refund, reports, damaged-wall upgrades, mortar and trap idempotence.
+- **Scaled touch and update:** Smoke confirms map/difficulty selection and score isolation, gate toggle/undo, threat indicator, audio opt-in/mute, hover, hotkeys 5–9, cancellation, combat lockout plus previous targeting/construction. Eight simulated worker tests cover atomic complete shell installation, version mismatch, stale/mixed/malformed play recovery rejection, offline fallback, explicit activation and pinned caches; five platform tests cover launch/foreground checking, confirmation/cancel, timeout and cross-tab safe reload. Platform specialist also executed the legacy v0.3.2 worker and confirmed that it does not intercept `play.html` navigation. Local source reviewed; actual browser layout, service-worker lifecycle and sound playback require live/device evidence.
+- **Visual evidence:** Coordinating agent rendered native Canvas screenshots for all three maps and checked coastline smoothing, fort/sprites, gate/build terrain, boss and sapper wind-up. This is original procedural raster output inspection, not browser viewport or iOS testing. Local Chromium launcher lacked its underlying binary, so this reviewer did not run a local browser.
+
+## Current release risks and next actions
+
+1. **Local independent QA disposition: PASS.** No remaining P0 local candidate blocker found. Recommend hosted prototype release once CI, deploy and representative live smoke pass.
+2. Verify GitHub CI, Pages and actual v0.4 live shell/asset/version/controls. Generated fresh-entry `play.html` is a recovery path for old v0.2/v0.3 root clients: legacy cached scripts cannot gain new update checks retroactively. Document actual recovery after release, not an unconditional guarantee.
+3. Verify physical iPhone/iPad Safari, representative narrow landscape/portrait rotation and installed PWA update/offline, sound playback and input readability. Issues [#1](https://github.com/kgrozis/retro-siege/issues/1), [#2](https://github.com/kgrozis/retro-siege/issues/2), [#4](https://github.com/kgrozis/retro-siege/issues/4) remain separate.
+
+**Deferred:** full persistent Conquest Campaign (v0.5), Living Fortress economy (v0.6), friendly fleet movement (v0.7), commanders and additional modes (v0.8), more presentation/polish (v0.9), definitive release gates (v1.0), possible multiplayer backend (v1.1+). See [roadmap](ROADMAP.md).
+
+## Verified v0.3 baseline
+
+### Historical v0.3 sprint dashboard
 
 | Role | v0.3 full-scope assignment | Status / evidence |
 |---|---|---|
@@ -35,7 +76,7 @@ The product owner positively playtested v0.1 and v0.2. The device model, operati
 
 Persistent role files are not individually running agents. Only actual agent sessions appear above; Independent local evidence and live deployment evidence are below.
 
-## Independent v0.3 candidate QA — local evidence
+### Independent v0.3 candidate QA — local evidence
 
 - **30 deterministic model runs:** 5 seeds (7, 19, 31, 123, 998) × 3 difficulties × 2 input styles, retested after loss-accounting fix. Identical modest build strategy: one cannon/wave, a fortified wall and gate in wave 1, towers from wave 2, mortar in wave 3 and one fort repair if HP <80. Manual play retargeted only when lock absent, every approximately 0.75–1.25s, prioritizing nearby threats/landing craft. Model integration step 0.1s; this does not represent physical tap accuracy.
 - **Manual targeting:** all 15 deliberate-input runs survived wave 1. Easy and Normal each cleared waves 1–5 in 5/5 runs (minimum fort health 100 and 92 respectively); Hard cleared all five waves in 4/5 runs, one lost during wave 5. All six enemy roles appeared in Normal/Hard; Easy focused defense stopped transports before landing.
@@ -45,7 +86,7 @@ Persistent role files are not individually running agents. Only actual agent ses
 - **Static and simulated touch:** static verification passed (including 17 normalized miniature masks); two DOM/Canvas-facade touch flows passed, including manual lock/reselection, expanded pieces, defense tools, difficulty retention and report behavior; five service-worker lifecycle tests passed. These verify wiring and scaled coordinates, not actual screen rendering or device/PWA lifecycle.
 - **Physical device / publication:** no real iPhone or iPad tested; live desktop smoke verified separately below. Final integrated `npm test` passed all 28/28 Node tests (23 gameplay model, 5 service-worker), static HUD/asset/cache/minimap checks and both scaled touch smoke flows; `npm run build` passed; `git diff --check` clean. Independently rerun after both specialist handoffs.
 
-## Release evidence and next actions
+### Verified v0.3 release evidence and remaining acceptance
 
 - [PR CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52599176503), [main CI passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261111), and [Pages deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52599261063).
 - Live desktop verified v0.3 READY, Normal selection shown, fleet intel (five scouts), full construction toolbar, fortification (180→165g), mortar (165→90g), undo (90→165g), new straight-three wall (165→135g), DEFEND, idle prompt, manual scout selection with visible lock and shots, and restart.

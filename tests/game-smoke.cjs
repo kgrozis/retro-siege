@@ -51,6 +51,16 @@ Object.assign(doc,{
   createElement:t=>makeElement(t), body:el('body'),documentElement:el('html'), visibilityState:'visible',hidden:false,readyState:'complete'
 });
 let now=0, id=0, scheduled=new Map(); const storage=new Map();
+let audioConstructed=0,audioResumed=0,audioStarted=0;
+class FakeAudio {
+  constructor(){audioConstructed++;this.currentTime=0;this.sampleRate=22050;this.destination={};this.state='suspended';}
+  resume(){audioResumed++;this.state='running';return Promise.resolve();}
+  createGain(){const gain={value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}};return {gain,connect(){},disconnect(){}};}
+  createOscillator(){const frequency={setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}};return {frequency,connect(){},disconnect(){},start(){audioStarted++;},stop(){}};}
+  createBuffer(_channels,length){return {getChannelData:()=>new Float32Array(length)};}
+  createBufferSource(){return {connect(){},disconnect(){},start(){audioStarted++;},stop(){}};}
+  createBiquadFilter(){return {frequency:{value:0,setValueAtTime(){}},Q:{value:0},connect(){},disconnect(){}};}
+}
 const sandbox={
   console, document:doc, navigator:{maxTouchPoints:1}, performance:{now:()=>now},
   localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},
@@ -60,11 +70,11 @@ const sandbox={
   setTimeout:fn=>++id, clearTimeout(){},setInterval:fn=>++id,clearInterval(){},
   addEventListener:win.addEventListener,removeEventListener:win.removeEventListener, 
   ResizeObserver: class{observe(){}disconnect(){}},
-  Math:Object.assign(Object.create(Math),{random:()=>.35}), Date, Float32Array, Uint8ClampedArray,
+  Math:Object.assign(Object.create(Math),{random:()=>.35}), Date, Float32Array, Uint8ClampedArray, AudioContext:FakeAudio,webkitAudioContext:FakeAudio,
 };
 sandbox.window=sandbox; sandbox.self=sandbox; sandbox.globalThis=sandbox;
 vm.createContext(sandbox);
-const stripModule = code => code.replace(/^(?:import\b.*?;|export\s+\{[^}]*\}\s+from\s+['"][^'"]+['"];)\s*$/gm, '').replace(/^export /gm, '');
+const stripModule = code => code.replace(/^import\s+[\s\S]*?;\s*$/gm, '').replace(/^export\s+\{[^}]*\}\s+from\s+['"][^'"]+['"];?\s*$/gm,'').replace(/^export /gm, '');
 vm.runInContext(stripModule(modelSource), sandbox, { filename: 'src/model.js' });
 vm.runInContext(stripModule(renderSource), sandbox, { filename: 'src/render.js' });
 vm.runInContext(stripModule(gameSource), sandbox, { filename: 'src/game.js' });
@@ -108,9 +118,24 @@ console.log('Initial HUD',hud());
 assert.equal(hud().phase, 'READY');
 assert.equal(hud().wallet, '180');
 assert.equal(el('difficulty').value,'normal','Default intro difficulty');
+assert.equal(el('map').value,'harbor','Harbor Watch remains default map.');
+assert.equal(el('threat').hidden,true,'Threat indicator hidden outside battle.');
+assert.equal(audioConstructed,0,'AudioContext created only following a player gesture.');
+assert.equal(audioStarted,0,'No audio plays before explicit opt-in.');
+el('sound').click();
+assert.equal(audioConstructed,1);
+assert.equal(audioResumed,1);
+assert.equal(el('sound').getAttribute('aria-pressed'),'true');
+assert.equal(el('sound').querySelector('[data-sound-label]').textContent,'Sound on');
+assert.ok(audioStarted>0,'Opt-in gesture plays a procedural effect via audio facade.');
+const audioAfterOptIn=audioStarted;
+el('sound').click();
+assert.equal(el('sound').getAttribute('aria-pressed'),'false');
+assert.equal(el('sound').querySelector('[data-sound-label]').textContent,'Sound off');
+assert.equal(audioStarted,audioAfterOptIn,'Muting creates no new audio.');
 assert.equal(el('difficultyPanel').hidden,false);
 assert.equal(el('intelPanel').hidden,false,'Upcoming fleet intel displayed before battle');
-assert.match(el('intel').textContent,/Wave 1.*5 ships/);
+assert.match(el('intel').textContent,/Wave 1[\s\S]*5 ships/);
 assert.equal(el('target').hidden,true);
 tick(2); assert.equal(hud().timer, '0:36', 'Intro clock does not run');
 el('ready').click();
@@ -119,6 +144,7 @@ assert.equal(hud().timer, '0:36');
 const liveGame = sandbox.__qaGame;
 assert.ok(liveGame,'Actual mounted game instance captured via Begin');
 assert.equal(el('difficulty').disabled,true,'Difficulty cannot change during planning');
+assert.equal(el('map').disabled,true,'Battlefield cannot change during planning');
 assert.equal(el('difficultyPanel').hidden,true);
 assert.equal(el('intelPanel').hidden,false);
 point(315, 105); // empty inland cells
@@ -142,12 +168,15 @@ el('ready').click(); assert.equal(hud().phase,'DEFEND');
 assert.equal(el('wall').disabled,true,'Construction disabled during battle');
 assert.equal(el('intelPanel').hidden,true,'Scout panel hides during combat');
 assert.equal(el('target').hidden,false,'Combat target status is visible');
+assert.equal(el('threat').hidden,false,'Live threat indicator visible in combat');
 assert.match(el('target').textContent,/Tap enemy to aim/);
 const launched = [];
 const actualFire = liveGame.fire;
 liveGame.fire = function(...args){if(args[4])launched.push(args[2].id);return actualFire.apply(this,args);};
 tick(4);
 assert.ok(liveGame.enemies.length > 0,'Enemies exist during idle combat');
+assert.match(el('threat').textContent,/\d+ ships.*\d+ infantry/);
+assert.equal(audioStarted,audioAfterOptIn,'Muted combat remains silent.');
 assert.equal(liveGame.target,null,'No automatic target acquisition');
 assert.equal(launched.length,0,'No friendly shots before an explicit enemy tap');
 const first = liveGame.enemies.find(enemy=>enemy.x>0&&enemy.x<960&&enemy.hp>0);
@@ -262,6 +291,22 @@ for (const [tool,cost,type] of [['gate',25,'gate'],['mortar',75,'mortar'],['trap
   point(375,225);
   assert.equal(Number(hud().wallet),startingGold-cost,`${tool} touch placement exact cost`);
   assert.equal(liveGame.structures.get('12,7').type,type);
+  if(tool==='gate'){
+    const gate=liveGame.structures.get('12,7');
+    assert.equal(gate.open,false,'New gate starts closed.');
+    el('toggleGate').click();
+    assert.equal(el('toggleGate').getAttribute('aria-pressed'),'true');
+    point(375,225);
+    assert.equal(gate.open,true,'Tap existing gate in Gate Switch tool opens it.');
+    assert.equal(Number(hud().wallet),startingGold-cost,'Gate switch is free.');
+    point(375,225);
+    assert.equal(gate.open,false,'Second tap closes gate.');
+    el('undo').click();
+    assert.equal(gate.open,true,'Undo restores previous open state.');
+    el('undo').click();
+    assert.equal(gate.open,false,'Undo restores exact original closed state.');
+    assert.equal(Number(hud().wallet),startingGold-cost,'Gate toggle undo has no gold effect.');
+  }
   el('undo').click();
   assert.equal(Number(hud().wallet),startingGold,`${tool} touch undo refunds gold`);
   assert.equal(liveGame.structures.has('12,7'),false);
@@ -277,7 +322,7 @@ el('ready').click();
 assert.equal(hud().phase,'DEFEND');
 assert.equal(el('undo').disabled,true,'Cannot undo during battle');
 assert.equal(el('tower').disabled,true,'Tower placement disabled during battle');
-for(const tool of ['gate','upgrade','mortar','trap']) assert.equal(el(tool).disabled,true,`${tool} disabled during battle`);
+for(const tool of ['gate','toggleGate','upgrade','mortar','trap']) assert.equal(el(tool).disabled,true,`${tool} disabled during battle`);
 el('restart').click();
 assert.equal(hud().phase,'READY');
 assert.equal(Number(hud().wallet),startingGold);
@@ -313,9 +358,23 @@ el('ready').click();
 el('battlefield').dispatchEvent({type:'pointermove',clientX:viewport.left+315*viewport.width/960,clientY:viewport.top+105*viewport.height/540,pointerId:9,pointerType:'mouse'});
 tick(.2);
 assert.match(hud().hint,/20 gold — Place pair\./,'Mouse hover updates hint preview');
-for (const [key,tool] of [['5','gate'],['6','upgrade'],['7','mortar'],['8','trap']]) {
+for (const [key,tool] of [['5','gate'],['6','upgrade'],['7','mortar'],['8','trap'],['9','toggleGate']]) {
   doc.dispatchEvent({type:'keydown',key});
   assert.equal(liveGame.tool,tool,`Key ${key} selects ${tool}`);
 }
 el('restart').click();
-console.log('✓ v0.3 scaled touch coordinates, eight wall footprints, tower and added tools, difficulty retention, high-score isolation, hover preview, hotkeys 5-8, cancellation, exact undo and combat lockout verified');
+// v0.4 map selection is intro-only and isolated by both map and difficulty.
+assert.equal(el('map').disabled,false);
+for(const [map,label] of [['cape','Cinder Cape'],['inlet','Moonbreak Inlet']]){
+  el('map').value=map;el('map').dispatchEvent({type:'change'});
+  assert.equal(liveGame.mapId,map);
+  assert.match(el('intel').textContent,new RegExp(label));
+  assert.equal(hud().highscore,'0','New map starts with isolated high score.');
+  el('ready').click();assert.equal(el('map').disabled,true);
+  liveGame.score=240;tick(.2);
+  assert.equal(storage.get('retro-siege.highscore.v1.'+map),'240');
+  el('restart').click();assert.equal(el('map').value,map,'Chosen battlefield retained on restart.');
+}
+el('map').value='harbor';el('map').dispatchEvent({type:'change'});tick(.2);
+assert.equal(hud().highscore,'420','Switching back restores Harbor Watch highscore.');
+console.log('✓ v0.4 scaled touch wall and construction regressions, gate toggle/undo, map and difficulty selection/score isolation, threat indicator, audio opt-in/mute, hover, hotkeys 5-9, cancellation, and combat lockout verified');

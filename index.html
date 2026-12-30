@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-  <meta name="retro-siege-release" content="0.3.2">
+  <meta name="retro-siege-release" content="0.4.0">
   <meta name="theme-color" content="#101d24">
   <meta name="description" content="Build your fortress, repel the invasion, and hold the coast in Retro Siege. A touch-first arcade defense game.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Retro Siege</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.3.2">
-  <link rel="icon" href="./assets/icon.svg?v=0.3.2" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.3.2">
-  <link rel="stylesheet" href="./styles.css?v=0.3.2">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.4.0">
+  <link rel="icon" href="./assets/icon.svg?v=0.4.0" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.4.0">
+  <link rel="stylesheet" href="./styles.css?v=0.4.0">
 </head>
 <body>
   <main class="game-shell" aria-label="Retro Siege">
     <header class="command-bar">
-      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.3</span></div>
+      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.4</span></div>
       <div class="phase-panel" role="status">
         <strong id="phase">BUILD</strong><span class="timer" id="timer">0:36</span>
       </div>
@@ -30,6 +30,11 @@
       </dl>
       <button class="icon-button" id="pause" type="button" aria-label="Pause game" title="Pause"><span aria-hidden="true">Ⅱ</span></button>
     </header>
+    <aside id="updateBanner" class="update-banner" hidden aria-label="Game update">
+      <span id="updateStatus" role="status" aria-live="polite">A new version is ready.</span>
+      <button id="applyUpdate" type="button" class="update-action">Update</button>
+      <button id="dismissUpdate" type="button" class="update-later">Later</button>
+    </aside>
     <section class="battle-area" aria-label="Battlefield">
       <div class="battlefield-frame">
         <div class="canvas-viewport">
@@ -45,6 +50,7 @@
         <p id="hint" role="status" aria-live="polite">Build your coastal defenses before the attack begins.</p>
         <p id="target" class="target-status" role="status" aria-live="polite" hidden>Tap enemy to aim</p>
         <p class="target-guide">Tap an enemy to lock aim. Weapons fire at that target until it's lost; tap again to retarget. Towers target infantry only. Spike traps trigger on contact.</p>
+        <p id="threat" class="threat-status" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="touch-controls" aria-label="Game controls">
         <div class="tools" role="group" aria-label="Construction tools">
@@ -60,8 +66,11 @@
           <button type="button" id="repair" class="tool" aria-pressed="false" aria-label="Repair, 10 gold or 20 for fort">
             <span class="tool-icon repair-icon" aria-hidden="true">✚</span><span class="tool-info"><span>Repair</span><small class="tool-cost">10/20g</small></span>
           </button>
-          <button type="button" id="gate" class="tool" aria-pressed="false" aria-label="Closed gate, 25 gold">
+          <button type="button" id="gate" class="tool" aria-pressed="false" aria-label="Build closed gate, 25 gold">
             <span class="tool-icon gate-icon" aria-hidden="true"></span><span class="tool-info"><span>Gate</span><small class="tool-cost">25g</small></span>
+          </button>
+          <button type="button" id="toggleGate" class="tool edit-tool" aria-pressed="false" aria-label="Toggle an existing gate open or closed, free">
+            <span class="tool-icon toggle-gate-icon" aria-hidden="true">⇆</span><span class="tool-info"><span>Gate switch</span><small>Free</small></span>
           </button>
           <button type="button" id="upgrade" class="tool" aria-pressed="false" aria-label="Fortify selected regular wall, 15 gold">
             <span class="tool-icon upgrade-icon" aria-hidden="true">⬆</span><span class="tool-info"><span>Fortify</span><small class="tool-cost">15g</small></span>
@@ -86,13 +95,24 @@
         </div>
         <div class="actions" role="group" aria-label="Battle actions">
           <div id="difficultyPanel" class="difficulty-panel">
-            <label for="difficulty">Difficulty</label>
-            <select id="difficulty" name="difficulty" aria-label="Game difficulty">
-              <option value="easy">Easy</option>
-              <option value="normal" selected>Normal</option>
-              <option value="hard">Hard</option>
-            </select>
+            <div class="setting"><label for="map">Battlefield</label>
+              <select id="map" name="map" aria-label="Campaign battlefield">
+                <option value="harbor" selected>Harbor Watch</option>
+                <option value="cape">Cinder Cape</option>
+                <option value="inlet">Moonbreak Inlet</option>
+              </select>
+            </div>
+            <div class="setting"><label for="difficulty">Difficulty</label>
+              <select id="difficulty" name="difficulty" aria-label="Game difficulty">
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
           </div>
+          <button type="button" id="sound" class="secondary sound-button" aria-pressed="false" aria-label="Toggle sound effects">
+            <span aria-hidden="true">♪</span><span data-sound-label>Sound off</span>
+          </button>
           <button type="button" id="restart" class="secondary">Restart</button>
           <button type="button" id="ready" class="primary">To battle <span aria-hidden="true">▶</span></button>
         </div>
@@ -110,7 +130,7 @@
     </footer>
   </main>
   <noscript><p class="no-js">Enable JavaScript to play Retro Siege.</p></noscript>
-  <script type="module" src="./src/platform.js?v=0.3.2"></script>
-  <script type="module" src="./src/game.js?v=0.3.2"></script>
+  <script type="module" src="./src/platform.js?v=0.4.0"></script>
+  <script type="module" src="./src/game.js?v=0.4.0"></script>
 </body>
 </html>

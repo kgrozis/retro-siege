@@ -1,23 +1,40 @@
 # Retro Siege — Roadmap
 
-The version names describe proposed scope. The product owner can reprioritize after playtesting. Every milestone retains mobile Safari and GitHub Pages compatibility.
+The product owner approved the milestone sequence through v1.0. Future content counts and release gates are planning targets, not shipped functionality or calendar commitments; reprioritize after playtesting. Every milestone retains mobile Safari and GitHub Pages compatibility.
 
 | Version | Milestone | Planned deliverables | Release gate |
 |---|---|---|---|
 | 0.1 | Arcade Foundations — prototype live; product owner playtest positive | Responsive coastal battlefield; timed construction; place and rotate wall sections; cannons; touch targeting; naval raids; destructible defenses; score and waves; game over/restart; deployment | One complete touch-controlled session, clean build, verified Pages URL, QA review |
 | 0.2 | Land Invasion — hosted prototype shipped and positively playtested | **Essential scope:** meaningful fleet variety and distinct infantry roles; anti-infantry archer towers; improved wall shape/rotation, placement preview, undo and constraints; touch UX and regression tests | Distinct land and sea threats, practical counterplay, safe responsive construction, independent QA and verified Pages deployment |
-| **0.3** | Art of Defense — hosted prototype shipped | **Scope:** manual target lock; eight original wall footprints; fortified walls, gates, mortars, spike traps; preview incoming waves; Easy/Normal/Hard; battle reports and improved visual/mobile feedback | Player-directed combat, defensive tradeoffs, useful intel/report, fair difficulty, responsive touch, independent QA and verified Pages deployment |
-| 0.4 | Conquest Campaign | Several original coastal maps, islands, enemy factions, bosses, campaign progression; deepen economy and defensive variety if desired | Complete first campaign chapter and save/reload |
-| 0.5 | Living Fortress | Barracks, workshop, docks, recruitment, resource production, persistent fortress improvements | Building economy remains intuitive on phone |
-| 0.6 | Naval Warfare | Player defensive fleet, ship movement/orders, boarding and counterattacks | Navy complements rather than replaces fortress defense |
-| 0.7 | Commanders | Named original commanders, abilities, experience and skill trees, enemy tactics, briefings | Abilities are understandable and balanced |
-| 0.8 | Arcade Experience | Survival, sandbox, achievements, local records and replay highlights; shared leaderboards explored | Modes and records have clear rules; privacy and fairness documented |
-| 0.9 | Polish & Presentation | Enhanced graphics, weather, day/night, cinematics, original audio, accessibility, tutorial and refined touch controls | Performance, accessibility, installability and UX review |
-| 1.0 | Full Release | Complete campaign, balance, save reliability, accessibility, production deployment and independent QA sign-off | All critical acceptance criteria pass |
+| 0.3 | Art of Defense — hosted prototype shipped | **Scope:** manual target lock; eight original wall footprints; fortified walls, gates, mortars, spike traps; preview incoming waves; Easy/Normal/Hard; battle reports and improved visual/mobile feedback | Player-directed combat, defensive tradeoffs, useful intel/report, fair difficulty, responsive touch, independent QA and verified Pages deployment |
+| **0.4** | Total Siege — current release sprint | Simultaneous coordinated naval groups and multi-beach landings; sappers, heavy infantry, crossbowmen and enemy commanders; squad tactics, operable gates and fortified resistance; three original selectable maps, boss encounter, threat indicators, 16-bit visual overhaul, optional original effects and update recovery | Coordinated pressure with meaningful tactical counterplay; three playable maps and boss; responsive touch and predictable manual targeting; independent QA and verified Pages deployment |
+| 0.5 | Conquest Campaign | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, unlocks | Complete campaign progression with reliable saved state, clear objectives, balanced stages and unlocks |
+| 0.6 | Living Fortress | Barracks, resources, technology and fortress upgrades | Strategic resource and technology choices integrate without complicating touch play |
+| 0.7 | Naval Warfare | Friendly fleet, ship orders and naval missions | Player order system, friendly/enemy clarity, mission and land-sea interactions verified |
+| 0.8 | Legendary Commanders | Eight original commanders and skills, rival generals, survival/sandbox/daily challenge modes, records | Commander abilities balanced, additional mode rules and record persistence verified |
+| 0.9 | Arcade Deluxe | 32-bit-inspired original art, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing | Performance, tutorial, accessible touch controls and real-device/offline checks pass |
+| 1.0 | Definitive Release | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability | All critical campaign, content, stability, accessibility and release gates pass |
+| 1.1+ | Multiplayer (separate initiative) | Explore online multiplayer via dedicated backend; scope, modes and dates not committed | Backend/security/cost/privacy review, synchronization and fair-play acceptance before release |
 
 Online hosting comes first. Progressive Web App installability is desirable but must be tested on iOS before being advertised. Offline play and real-time online multiplayer are separate technical initiatives; evaluate their scope and backend/security needs before committing them to a version.
 
-## Current sprint — v0.3 Art of Defense (full scope)
+## Current sprint — v0.4 Total Siege
+
+**Goal:** Build upon the manual-target arcade loop with a much denser invading force, meaningful original enemy roles and coordinated squad pressure, while keeping the game readable and viable on a touch screen. The owner-approved scope includes the three selectable maps and standalone boss encounter below; a full progression campaign moves to v0.5.
+
+| Priority | Workstream | Owner | Acceptance outcome |
+|---|---|---|---|
+| P0 | Coordinated fleet groups and multi-beach invasions ([#19](https://github.com/kgrozis/retro-siege/issues/19)) | Gameplay + Enemy AI | Several ships arrive together across different lanes, and landings pressure distinct valid beaches. Intel predicts actual scheduled groups and composition; attack waves remain readable and manageable through deliberate targeting. |
+| P0 | Specialist infantry and commander squad tactics ([#19](https://github.com/kgrozis/retro-siege/issues/19)) | Gameplay + Enemy AI | Sappers have readable abstract wind-up/area wall threat; heavy infantry armor, ranged crossbowmen and commander buffs differentiate roles. Squads follow coordinated goals and enemies don't act after defeat or outside combat. |
+| P0 | Operable gates and fortified resistance ([#20](https://github.com/kgrozis/retro-siege/issues/20)) | Construction + Gameplay | Closed/open gate changes collision behavior and retains transactional current-phase undo; fortified walls meaningfully resist appropriate specialist damage. No ambiguity between map placement occupancy and enemy passability. |
+| P0 | Three original maps and a boss encounter ([#20](https://github.com/kgrozis/retro-siege/issues/20)) | Campaign + Gameplay + Graphics | Harbor Watch, Cinder Cape and Moonbreak Inlet selectable; distinct geographic coast/terrain and landing lanes; correct build/landing geometry; an original flagship boss with understandable threat, health and counterplay. |
+| P0 | Visual overhaul, threat feedback and mobile controls ([#18](https://github.com/kgrozis/retro-siege/issues/18)) | Art & Graphics + Platform | Original 16-bit-inspired terrain, sprites, effects and actionable threat indicators; clear explicit aim, gates/map selection and scoped controls with small-screen readability. Original procedural non-music sound effects optional, user-muted and gesture-gated. |
+| P0 | Automatic update and release recovery ([#17](https://github.com/kgrozis/retro-siege/issues/17)) | Platform + Independent QA | Detect new hosted release; recover stale cached game into coherent new shell at safe point, no mid-battle reload or partial asset mix; offline/failed update falls back to playable last version. Verify static paths, tests and Pages. |
+| P0 | Independent replay/balance and acceptance ([#17](https://github.com/kgrozis/retro-siege/issues/17)) | Independent QA | Multiple deterministic map/mode runs demonstrate simultaneous enemies and viable deliberate retarget; verify previous phase/undo/aim/reports, new units, boss, geometry, scaled input, update/cache and live release. Physical iOS coverage tracked separately. |
+
+See [GAME_DESIGN.md](GAME_DESIGN.md), [BACKLOG.md](BACKLOG.md), and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) for implementation contract and gates. The v0.3 hosted prototype is the verified baseline; remote main also includes v0.3.1 and v0.3.2 refinements in PR #21 and PR #22. Verify v0.4 CI and Pages separately before announcing shipment. No full campaign, allied troops, extensive economy or protected existing-game assets are included.
+
+## v0.3 Art of Defense (historical — shipped)
 
 **Goal:** Expand the original arcade defense into a more strategic, player-directed game while preserving the short friendly mobile-first experience. The product owner confirmed the complete v0.3 scope.
 
@@ -30,7 +47,7 @@ Online hosting comes first. Progressive Web App installability is desirable but 
 | P0 | Touch UI, visuals and version integration ([#12](https://github.com/kgrozis/retro-siege/issues/12)) | Platform + Graphics | Clear manual-target hints and lock indicator; current wall shape, price, orientation, footprint, defense tool prices, difficulty/preview/report and new combat effects are legible; controls usable without a keyboard and cache consistent for v0.3. |
 | P0 | Opening-wave fairness and regression ([#12](https://github.com/kgrozis/retro-siege/issues/12)) | Gameplay + Independent QA | Intentional repeated taps provide a viable opening; doing nothing never fires friendly weapons. Verify mixed land/sea and tower targeting, placement constraints, pause/restart, regression and Pages before release. |
 
-The full acceptance contract is in [GAME_DESIGN.md](GAME_DESIGN.md), [BACKLOG.md](BACKLOG.md), and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). v0.3 is shipped as a hosted prototype on GitHub Pages; physical iOS acceptance remains open. Gates are sturdy closed barricades in this release, not independently operable doors; do not claim open/close behavior unless implemented and tested. Broader resources, audio, bosses and campaign expansion remain future work.
+The full acceptance contract is in [GAME_DESIGN.md](GAME_DESIGN.md), [BACKLOG.md](BACKLOG.md), and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Full v0.3 scope was integrated and published through [PR #16](https://github.com/kgrozis/retro-siege/pull/16); gates in that historical version are closed barricades. Broader resources, audio, bosses and campaign expansion were deferred from v0.3.
 
 ## v0.2 essentials (historical — shipped)
 

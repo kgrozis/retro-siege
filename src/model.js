@@ -6,7 +6,7 @@ export const WIDTH = 960;
 export const HEIGHT = 540;
 export const CELL = 30;
 export const FORT = Object.freeze({ x: 174, y: 270, hp: 100 });
-export const COST = Object.freeze({ wallCell: 10, wall: 20, wallSingle: 10, wallCorner: 30, cannon: 55, tower: 40, upgrade: 15, gate: 25, mortar: 75, trap: 20, repair: 10, fortRepair: 20 });
+export const COST = Object.freeze({ wallCell: 10, wall: 20, wallSingle: 10, wallCorner: 30, cannon: 55, tower: 40, upgrade: 15, gate: 25, toggleGate: 0, mortar: 75, trap: 20, repair: 10, fortRepair: 20 });
 // Reusable fortification modules: every occupied cell costs the same.
 const wallShape = (label, rotations, offsets) => Object.freeze({
   label, rotations, offsets: Object.freeze(offsets.map(p => Object.freeze(p))),
@@ -45,8 +45,20 @@ export const palette = {
   stone: '#b7b8a7', stoneLight: '#dad9bc', stoneDark: '#555f60', ink: '#112c38',
   gold: '#f4d27d', red: '#e37c5c', white: '#f8e9c9',
 };
-export function shoreColumn(row) {
-  return [14, 14, 15, 15, 16, 16, 16, 15, 15, 15, 16, 17, 17, 16, 16, 15, 14, 14][row] ?? 14;
+const mapRecord = (label, description, shore, beaches) => Object.freeze({
+  label, description, shore: Object.freeze(shore), beaches: Object.freeze(beaches),
+});
+export const MAPS = Object.freeze({
+  harbor: mapRecord('Harbor Watch', 'Open coast and balanced landing approaches.',
+    [14,14,15,15,16,16,16,15,15,15,16,17,17,16,16,15,14,14], [4,9,13]),
+  cape: mapRecord('Cinder Cape', 'A broad headland, with beaches on its shoulders and eastern tip.',
+    [12,13,14,15,16,18,19,19,18,17,17,18,18,16,15,14,13,12], [3,7,13]),
+  inlet: mapRecord('Moonbreak Inlet', 'A sheltered inlet with a narrow central land approach.',
+    [17,18,18,16,14,13,12,12,13,13,12,12,13,14,16,18,18,17], [2,8,15]),
+});
+export function shoreColumn(row, map = 'harbor') {
+  const record = typeof map === 'string' ? MAPS[map] : map;
+  return (record || MAPS.harbor).shore[clamp(row, 0, rows - 1)] ?? 14;
 }
 const key = (c, r) => c + ',' + r;
 const center = (c, r) => ({ x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
@@ -59,12 +71,17 @@ export const ENEMY_TYPES = Object.freeze({
   bombard: { label: 'Bombard vessel', hp: 139, speed: 24, fireRate: 5.9, damage: 19, reward: 45, range: 900, role: 'ship', goalX: 735 },
   troop: { label: 'Raider', hp: 29, speed: 36, fireRate: 1.4, damage: 5, reward: 8, range: 24, role: 'infantry' },
   archer: { label: 'Archer', hp: 21, speed: 30, fireRate: 2.1, damage: 5, reward: 11, range: 118, role: 'infantry' },
+  shield: { label: 'Shield guard', hp: 48, speed: 27, fireRate: 1.8, damage: 6, reward: 15, range: 24, role: 'infantry' },
+  sapper: { label: 'Sapper', hp: 25, speed: 30, fireRate: 4.1, damage: 24, reward: 14, range: 36, role: 'infantry' },
+  crossbow: { label: 'Crossbowman', hp: 27, speed: 26, fireRate: 2.8, damage: 8, reward: 14, range: 160, role: 'infantry' },
+  commander: { label: 'Commander', hp: 49, speed: 29, fireRate: 1.7, damage: 6, reward: 22, range: 24, role: 'infantry' },
+  boss: { label: 'Dreadwake', hp: 340, speed: 22, fireRate: 4.6, damage: 15, reward: 100, range: 900, role: 'ship', goalX: 750 },
 });
 export const typeData = ENEMY_TYPES;
 export const isInfantry = e => typeData[e.type]?.role === 'infantry';
 const names = { wall: 'Wall', fortified: 'Fortified wall', gate: 'Gate', cannon: 'Cannon', tower: 'Archer tower', mortar: 'Mortar', trap: 'Spike trap' };
 const isBarrier = s => ['wall', 'fortified', 'gate'].includes(s.type);
-const isBlocking = s => s.type !== 'trap';
+const isBlocking = s => s.type !== 'trap' && !(s.type === 'gate' && s.open);
 export const weaponStats = Object.freeze({
   cannon: { range: 800, damage: 22, reload: 1.45, kind: 'shell' },
   tower: { range: 170, damage: 13, reload: .85, kind: 'arrow' },
@@ -78,14 +95,31 @@ export function fleetForWave(wave) {
     ['scout', 'landing', 'frigate', 'bombard', 'scout', 'landing', 'frigate'],
   ];
   const pattern = patterns[Math.min(4, Math.max(1, wave)) - 1];
-  return Array.from({ length: Math.min(4 + wave, 17) }, (_, i) => pattern[i % pattern.length]);
+  const fleet = Array.from({ length: Math.min(4 + wave, 17) }, (_, i) => pattern[i % pattern.length]);
+  if (wave >= 6 && wave % 6 === 0) fleet[Math.min(6, fleet.length - 1)] = 'boss';
+  return fleet;
+}
+export function attackGroups(wave) {
+  const fleet = fleetForWave(wave);
+  if (wave === 1) return fleet.map(type => [type]);
+  if (wave === 2) return [fleet.slice(0, 1), fleet.slice(1, 3), fleet.slice(3)];
+  const groups = [];
+  for (let i = 0; i < fleet.length; i += 3) groups.push(fleet.slice(i, i + 3));
+  return groups;
+}
+export function squadForWave(wave) {
+  if (wave <= 2) return ['troop', 'archer', 'troop'];
+  if (wave === 3) return ['shield', 'archer', 'troop'];
+  if (wave === 4) return ['shield', 'sapper', 'crossbow'];
+  return ['shield', 'sapper', 'crossbow', 'commander'];
 }
 export const fortCell = (c, r) => c >= 4 && c <= 7 && r >= 7 && r <= 10;
 
 export class SiegeGame {
-  constructor({ random = Math.random, difficulty = 'normal' } = {}) {
+  constructor({ random = Math.random, difficulty = 'normal', map = 'harbor' } = {}) {
     this.random = random;
     this.difficulty = Object.keys(DIFFICULTIES).includes(difficulty) ? difficulty : 'normal';
+    this.mapId = Object.keys(MAPS).includes(map) ? map : 'harbor';
     this.reset();
   }
 
@@ -107,6 +141,7 @@ export class SiegeGame {
     this.enemies = [];
     this.projectiles = [];
     this.particles = [];
+    this.effects = [];
     this.spawnQueue = [];
     this.target = null;
     this.aimed = false;
@@ -122,6 +157,7 @@ export class SiegeGame {
   addStructure(type, c, r) {
     const maxHp = ({ wall: 46, fortified: 80, gate: 85, tower: 41, cannon: 58, mortar: 58, trap: 1 })[type];
     const item = { ...center(c, r), type, col: c, row: r, hp: maxHp, maxHp, cooldown: 0, angle: 0 };
+    if (type === 'gate') item.open = false;
     this.structures.set(key(c, r), item);
     return item;
   }
@@ -132,17 +168,75 @@ export class SiegeGame {
     return true;
   }
 
+  get map() { return MAPS[this.mapId]; }
+
+  shoreColumn(row) { return shoreColumn(row, this.map); }
+
+  setMap(map) {
+    if (this.phase !== 'intro' || !Object.keys(MAPS).includes(map)) return false;
+    this.mapId = map;
+    return true;
+  }
+
+  landingBeach(index) {
+    return this.map.beaches[(this.wave + index - 2 + this.map.beaches.length) % this.map.beaches.length];
+  }
+
   waveIntel() {
-    const fleet = fleetForWave(this.wave);
-    const counts = {};
+    const fleet = fleetForWave(this.wave), groups = attackGroups(this.wave);
+    const counts = {}, squadCounts = {};
     for (const type of fleet) counts[type] = (counts[type] || 0) + 1;
-    return { wave: this.wave, total: fleet.length, counts };
+    const landingBeaches = [];
+    for (let i = 0; i < (counts.landing || 0); i++) {
+      landingBeaches.push(this.landingBeach(i));
+      for (const type of squadForWave(this.wave)) squadCounts[type] = (squadCounts[type] || 0) + 1;
+    }
+    return { wave: this.wave, map: this.mapId, total: fleet.length, counts,
+      groups, landingBeaches, squadCounts, boss: counts.boss || 0 };
+  }
+
+  fleetSchedule() {
+    const groups = attackGroups(this.wave);
+    const groupGap = this.wave === 1 ? 3.18 : Math.max(4.1, 6.7 - this.wave * .28);
+    let landingIndex = 0;
+    const schedule = [];
+    for (const [groupIndex, ships] of groups.entries()) {
+      const lane = this.map.beaches[(groupIndex + this.wave - 1) % this.map.beaches.length];
+      // Reserve fixed beach lanes first so an escort cannot overlap an upcoming transport.
+      const beachRows = ships.map(type => type === 'landing' ? this.landingBeach(landingIndex++) : null);
+      const usedY = beachRows.filter(row => row !== null).map(row => row * CELL + 15);
+      for (const [slot, type] of ships.entries()) {
+        const beachRow = beachRows[slot];
+        let y = beachRow === null
+          ? this.wave === 1 ? 74 + ((this.random() * 392) | 0)
+            : clamp(lane * CELL + 15 + (slot - (ships.length - 1) / 2) * 80 + (this.random() - .5) * 35, 70, 470)
+          : beachRow * CELL + 15;
+        if (beachRow === null && this.wave > 1) {
+          const candidates = [y, ...Array.from({ length: 10 }, (_, i) => 70 + i * 44)];
+          const separated = candidates.filter(candidate => usedY.every(other => Math.abs(other - candidate) >= 58));
+          if (separated.length) y = separated.sort((x, z) => Math.abs(x - y) - Math.abs(z - y))[0];
+          usedY.push(y);
+        }
+        schedule.push({ at: .35 + groupIndex * groupGap + slot * .2, type, y, group: groupIndex + 1, beachRow });
+      }
+    }
+    return schedule;
+  }
+
+  threatStatus() {
+    const live = this.enemies.filter(e => e.hp > 0);
+    const ships = live.filter(e => !isInfantry(e)).length;
+    const infantry = live.length - ships;
+    const sappers = live.filter(e => e.type === 'sapper' && e.windup > 0).length;
+    const boss = live.find(e => e.type === 'boss');
+    const transports = live.filter(e => e.type === 'landing').length;
+    return { ships, infantry, sappers, boss: Boolean(boss), bossWindup: Boolean(boss?.windup > 0), transports };
   }
 
   startReport() {
     this.battle = {
-      wave: this.wave, difficulty: this.difficulty, shipsSunk: 0, infantryDefeated: 0,
-      fortDamage: 0, defenseDamage: 0, damageTaken: 0, goldEarned: 0, outcome: null,
+      wave: this.wave, difficulty: this.difficulty, map: this.mapId, shipsSunk: 0, infantryDefeated: 0,
+      fortDamage: 0, defenseDamage: 0, damageTaken: 0, goldEarned: 0, landings: 0, bossSunk: 0, bossRetreated: 0, outcome: null,
     };
   }
 
@@ -158,8 +252,8 @@ export class SiegeGame {
     this.battle = null;
   }
 
-  enemyDamage(type) {
-    return Math.max(1, Math.round(typeData[type].damage * DIFFICULTIES[this.difficulty].damage));
+  enemyDamage(type, buffed = false) {
+    return Math.max(1, Math.round(typeData[type].damage * DIFFICULTIES[this.difficulty].damage * (buffed ? 1.2 : 1)));
   }
 
   startBuild() {
@@ -167,6 +261,7 @@ export class SiegeGame {
     this.paused = false;
     this.time = PHASE_TIME.build;
     this.projectiles.length = 0;
+    this.effects.length = 0;
     this.target = null;
     this.aimed = false;
     this.tool = 'wall';
@@ -183,17 +278,7 @@ export class SiegeGame {
     this.aimed = false;
     this.history.length = 0;
     this.startReport();
-    const gap = Math.max(1.45, 3.3 - this.wave * .12);
-    let arrival = .35, previousY = null;
-    this.spawnQueue = fleetForWave(this.wave).map((type, i) => {
-      // Raids from wave two include protected, closely timed landing groups.
-      // Prioritize the transport early to prevent it reaching the shore.
-      if (i > 0) arrival += type === 'landing' ? .25 : this.wave >= 4 ? gap * .81 : gap;
-      let y = 74 + ((this.random() * 392) | 0);
-      if (type === 'landing' && previousY !== null) y = clamp(previousY + (previousY < HEIGHT / 2 ? 78 : -78), 74, 466);
-      previousY = y;
-      return { at: arrival, type, y };
-    });
+    this.spawnQueue = this.fleetSchedule();
     this.say('Tap an enemy to aim. Retarget after each kill; towers hit infantry only.', 5);
     return true;
   }
@@ -208,7 +293,7 @@ export class SiegeGame {
 
   say(message, duration = 2.4) { this.message = message; this.messageTime = duration; }
   setTool(tool) {
-    if (this.phase !== 'build' || this.paused || !['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'mortar', 'trap'].includes(tool)) return false;
+    if (this.phase !== 'build' || this.paused || !['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap'].includes(tool)) return false;
     this.tool = tool;
     this.say(this.toolHint(), 3.5);
     return true;
@@ -218,8 +303,9 @@ export class SiegeGame {
     if (this.tool === 'wall') return 'Wall ' + WALL_SHAPES[this.piece].label + ': ' + this.buildCost() + ' gold. Drag to position; Piece and Rotate change shape.';
     if (this.tool === 'cannon') return 'Cannon: 55 gold. Place on inland ground; tap enemies to focus fire.';
     if (this.tool === 'tower') return 'Archer tower: 40 gold. Shoots selected infantry in range, not ships.';
-    if (this.tool === 'upgrade') return 'Fortify: 15 gold. Tap a regular wall to reinforce it to 80 HP.';
-    if (this.tool === 'gate') return 'Gate barricade: 25 gold. Strong closed defense (85 HP).';
+    if (this.tool === 'upgrade') return 'Fortify: 15 gold. Reinforce a wall to 80 HP and resist sapper strikes.';
+    if (this.tool === 'gate') return 'Gate: 25 gold. Starts closed; use Gate toggle to open or close.';
+    if (this.tool === 'toggleGate') return 'Tap a gate to open or close it, free. Open gates let enemies and shells through.';
     if (this.tool === 'mortar') return 'Mortar: 75 gold. Long-range manual targeting, splash hits nearby enemies.';
     if (this.tool === 'trap') return 'Spike trap: 20 gold. Single-use, triggers when infantry touch it.';
     return 'Repair: 10 gold (fortress: 20). Tap a damaged structure.';
@@ -274,9 +360,12 @@ export class SiegeGame {
     } else if (entry.action === 'upgrade') {
       const structure = this.structures.get(entry.key);
       if (structure) Object.assign(structure, { type: entry.type, hp: entry.hp, maxHp: entry.maxHp });
+    } else if (entry.action === 'toggleGate') {
+      const gate = this.structures.get(entry.key);
+      if (gate) gate.open = entry.open;
     }
     this.coins += entry.cost;
-    this.say('Undone — ' + entry.cost + ' gold refunded.');
+    this.say(entry.action === 'toggleGate' ? 'Gate toggle undone.' : 'Undone — ' + entry.cost + ' gold refunded.');
     return true;
   }
 
@@ -298,6 +387,10 @@ export class SiegeGame {
     const valid = reason => ({ ok: true, cost, cells, reason });
     if (this.phase !== 'build' || this.paused) return invalid('Planning only');
     if (!Number.isInteger(c) || !Number.isInteger(r)) return invalid('Choose a grid cell');
+    if (this.tool === 'toggleGate') {
+      const gate = this.structures.get(key(c, r));
+      return gate?.type === 'gate' ? valid(gate.open ? 'Close gate' : 'Open gate') : invalid('Select a gate');
+    }
     if (this.tool === 'upgrade') {
       const s = this.structures.get(key(c, r));
       if (!s || s.type !== 'wall') return invalid('Select a regular wall');
@@ -313,7 +406,7 @@ export class SiegeGame {
       return valid('Repair damage');
     }
     for (const [cc, rr] of cells) {
-      if (rr < 1 || rr >= rows - 1 || cc < 1 || cc >= shoreColumn(rr) - 1) return invalid('Inland ground only');
+      if (rr < 1 || rr >= rows - 1 || cc < 1 || cc >= this.shoreColumn(rr) - 1) return invalid('Inland ground only');
       if (fortCell(cc, rr)) return invalid('Fortress footprint');
       if (this.structures.has(key(cc, rr))) return invalid('Cell occupied');
     }
@@ -322,13 +415,14 @@ export class SiegeGame {
   }
 
   canPlace(c, r) {
-    return !['repair', 'upgrade'].includes(this.tool) && this.placementResult(c, r).ok;
+    return !['repair', 'upgrade', 'toggleGate'].includes(this.tool) && this.placementResult(c, r).ok;
   }
 
   place(c, r) {
     if (this.phase !== 'build' || this.paused) return false;
     if (this.tool === 'repair') return this.repair(c, r);
     if (this.tool === 'upgrade') return this.upgrade(c, r);
+    if (this.tool === 'toggleGate') return this.toggleGate(c, r);
     const result = this.placementResult(c, r);
     if (!result.ok) { this.say(result.reason + '. (' + result.cost + ' gold)'); return false; }
     this.coins -= result.cost;
@@ -340,6 +434,17 @@ export class SiegeGame {
     }
     this.history.push({ action: 'place', keys, cost: result.cost });
     this.say(this.tool === 'wall' ? 'Walls reinforced.' : names[this.tool] + ' ready.');
+    return true;
+  }
+
+  toggleGate(c, r) {
+    if (this.phase !== 'build' || this.paused || this.tool !== 'toggleGate') return false;
+    const result = this.placementResult(c, r);
+    if (!result.ok) { this.say(result.reason + '.'); return false; }
+    const k = key(c, r), gate = this.structures.get(k);
+    this.history.push({ action: 'toggleGate', key: k, open: gate.open, cost: 0 });
+    gate.open = !gate.open;
+    this.say(gate.open ? 'Gate opened. Enemies can pass.' : 'Gate closed. Blocks enemy attacks.');
     return true;
   }
 
@@ -379,13 +484,15 @@ export class SiegeGame {
     return true;
   }
 
-  spawn(type, x, y) {
+  spawn(type, x, y, metadata = {}) {
     const stats = typeData[type];
     const scale = (1 + Math.min(1.5, (this.wave - 1) * .085)) * DIFFICULTIES[this.difficulty].hp;
     const e = {
       id: ++this.idSeq, type, x, y, maxHp: Math.round(stats.hp * scale), hp: Math.round(stats.hp * scale),
       cooldown: 1.5 + this.random() * 2.2, angle: Math.PI, bob: this.random() * Math.PI * 2,
-      goalX: type === 'landing' || isInfantry({ type }) ? 0 : stats.goalX + this.random() * 40,
+      goalX: type === 'landing' || isInfantry({ type }) ? 0 : Math.max(stats.goalX + this.random() * 40, this.shoreColumn(Math.floor(y / CELL)) * CELL + 44),
+      group: metadata.group ?? null, beachRow: metadata.beachRow ?? null,
+      windup: 0, windupMax: 0, windupTarget: null, buffed: false, path: [], pathAt: 0,
     };
     this.enemies.push(e);
     return e;
@@ -417,7 +524,7 @@ export class SiegeGame {
   selectTarget(x, y) {
     if (this.phase !== 'combat' || this.paused) return false;
     // Slightly forgiving touch hit areas, while blank water/land does not auto-aim.
-    const nearest = this.enemies.filter(e => e.hp > 0 && distance(e, { x, y }) <= (isInfantry(e) ? 37 : e.type === 'bombard' ? 56 : 49))
+    const nearest = this.enemies.filter(e => e.hp > 0 && distance(e, { x, y }) <= (isInfantry(e) ? 37 : e.type === 'boss' ? 83 : e.type === 'bombard' ? 56 : 49))
       .sort((a, b) => distance(a, { x, y }) - distance(b, { x, y }))[0];
     if (!nearest) {
       this.clearTarget('No target selected. Tap an enemy to aim.');
@@ -487,6 +594,7 @@ export class SiegeGame {
     if (this.battle) {
       this.battle[isInfantry(e) ? 'infantryDefeated' : 'shipsSunk']++;
       this.battle.goldEarned += stats.reward;
+      if (e.type === 'boss') this.battle.bossSunk++;
     }
     this.burst(e.x, e.y, isInfantry(e) ? palette.red : palette.gold, 25);
     this.burst(e.x, e.y, palette.ink, 9);
@@ -494,8 +602,11 @@ export class SiegeGame {
     return true;
   }
 
-  damageEnemy(e, damage) {
+  damageEnemy(e, damage, kind = 'direct') {
     if (this.phase === 'lost' || e.hp <= 0) return false;
+    // Shield guards absorb part of arrows and cannon hits; mortars and traps bypass armor.
+    if (e.type === 'shield' && kind === 'arrow') damage = Math.max(1, Math.round(damage * .55));
+    else if (e.type === 'shield' && kind === 'shell') damage = Math.max(1, Math.round(damage * .8));
     e.hp = Math.max(0, e.hp - damage);
     this.burst(e.x, e.y, palette.gold, 8);
     if (e.hp <= 0) this.kill(e);
@@ -515,7 +626,7 @@ export class SiegeGame {
 
   fire(x, y, target, damage, friendly, kind = 'shell') {
     const a = Math.atan2(target.y - y, target.x - x);
-    const speed = kind === 'arrow' ? 330 : kind === 'bombard' ? 185 : kind === 'mortar' ? 350 : friendly ? 460 : 220;
+    const speed = kind === 'bolt' ? 385 : kind === 'arrow' ? 330 : kind === 'bombard' ? 185 : kind === 'mortar' ? 350 : friendly ? 460 : 220;
     this.projectiles.push({
       x, y, px: x, py: y,
       speed,
@@ -537,7 +648,7 @@ export class SiegeGame {
     }
     if (e.type === 'bombard') {
       const structures = [...this.structures.values()];
-      const walls = structures.filter(isBarrier);
+      const walls = structures.filter(s => isBarrier(s) && isBlocking(s));
       if (!walls.length) return FORT;
       const blocking = structures.filter(isBlocking);
       // Heavy shells seek clusters of defenses rather than chasing individual guns.
@@ -556,29 +667,184 @@ export class SiegeGame {
   }
 
   landingSpawnPoint(landX, targetY) {
-    const row = clamp(Math.floor(targetY / CELL), 0, rows - 1);
-    const maxShoreX = shoreColumn(row) * CELL - 18;
-    const baseX = Math.min(landX, shoreColumn(row) * CELL - 40);
+    const y = clamp(targetY, 25, HEIGHT - 25);
+    const shoreAt = y => this.shoreColumn(clamp(Math.floor(y / CELL), 0, rows - 1)) * CELL;
+    const shoreX = shoreAt(y);
+    const baseX = clamp(landX, shoreX - 55, shoreX - 40);
     const isClear = (x, y) => {
-      if (x < 24 || x > maxShoreX || y < 25 || y > HEIGHT - 25) return false;
+      if (y < 25 || y > HEIGHT - 25 || x < 24 || x > shoreAt(y) - 3) return false;
       if (fortCell(Math.floor(x / CELL), Math.floor(y / CELL))) return false;
       return !this.closestStructure({ x, y }, s => isBlocking(s) && distance(s, { x, y }) < 21);
     };
-    if (isClear(baseX, targetY)) return { x: baseX, y: targetY };
-    // Prefer seaward beach positions before flanking or inland shifts so troops don't bypass coastal walls.
-    for (const [dx, dy] of [
-      [24, 0], [30, 0],
-      [24, -24], [24, 24], [30, -24], [30, 24],
-      [0, -24], [0, 24], [0, -48], [0, 48],
-      [-24, 0], [-24, -24], [-24, 24],
-    ]) {
-      const cx = baseX + dx, cy = targetY + dy;
-      if (isClear(cx, cy)) return { x: cx, y: cy };
+    if (isClear(baseX, y)) return { x: baseX, y };
+    // Prefer the seaward beach strip before flanking. Legal defenses stop 45px inland
+    // from the shore centerline, so this strip is normally clear even behind a full wall line.
+    for (const dy of [0, -8, 8, -16, 16, -24, 24]) {
+      const cy = clamp(y + dy, 25, HEIGHT - 25);
+      for (const setback of [18, 12, 6]) {
+        const cx = shoreAt(cy) - setback;
+        if (isClear(cx, cy)) return { x: cx, y: cy };
+      }
     }
-    return { x: Math.max(24, baseX), y: targetY };
+    // Defensive fallback for injected test/scenario structures: land seaward, never teleport through walls.
+    return { x: shoreX - 4, y };
+  }
+
+  /** Weighted grid routes favor openings, but breaching a short weak defense can be faster. */
+  infantryPath(e) {
+    const sr = clamp(Math.floor(e.y / CELL), 1, rows - 2);
+    const sc = clamp(Math.floor(e.x / CELL), 1, this.shoreColumn(sr) - 1);
+    const gc = Math.floor(FORT.x / CELL), gr = Math.floor(FORT.y / CELL);
+    const start = key(sc, sr), goal = key(gc, gr);
+    const open = [{ c: sc, r: sr, g: 0, f: Math.abs(sc - gc) + Math.abs(sr - gr) }];
+    const costs = new Map([[start, 0]]), parents = new Map();
+    let reached = false;
+    while (open.length) {
+      let bestIndex = 0;
+      for (let i = 1; i < open.length; i++) if (open[i].f < open[bestIndex].f) bestIndex = i;
+      const cur = open.splice(bestIndex, 1)[0], current = key(cur.c, cur.r);
+      if (cur.g !== costs.get(current)) continue;
+      if (current === goal) { reached = true; break; }
+      // Westward progress is preferred on equal-length routes; turn to use a gate or breach.
+      for (const [dc, dr] of [[-1, 0], [0, cur.r > gr ? -1 : 1], [0, cur.r > gr ? 1 : -1], [1, 0]]) {
+        const c = cur.c + dc, r = cur.r + dr;
+        if (r < 1 || r >= rows - 1 || c < 1 || c >= this.shoreColumn(r)) continue;
+        const k = key(c, r), obstacle = this.structures.get(k);
+        let traversal = 1;
+        if (obstacle && isBlocking(obstacle)) {
+          traversal += obstacle.type === 'fortified' || obstacle.type === 'gate' ? 7 : 3;
+          if (e.type === 'sapper' && obstacle.type === 'wall') traversal = 2;
+        }
+        const g = cur.g + traversal;
+        if (g >= (costs.get(k) ?? Infinity)) continue;
+        costs.set(k, g); parents.set(k, current);
+        open.push({ c, r, g, f: g + Math.abs(c - gc) + Math.abs(r - gr) });
+      }
+    }
+    if (!reached) return [FORT];
+    const route = [];
+    for (let k = goal; k !== start; k = parents.get(k)) {
+      if (!k) return [FORT];
+      const [c, r] = k.split(',').map(Number);
+      route.push(center(c, r));
+    }
+    route.reverse();
+    return route.length ? route : [FORT];
+  }
+
+  pulse(type, point, radius, life = .55) {
+    if (this.effects.length >= 60) this.effects.shift();
+    this.effects.push({ type, x: point.x, y: point.y, radius, life, maxLife: life });
+  }
+
+  beginWindup(e, target, duration) {
+    e.windup = duration;
+    e.windupMax = duration;
+    e.windupTarget = { x: target.x, y: target.y };
+    e.angle = Math.atan2(target.y - e.y, target.x - e.x);
+  }
+
+  sapperStrike(e) {
+    if (!e.windupTarget || e.hp <= 0 || this.phase === 'lost') return;
+    const target = e.windupTarget, radius = 52, damage = this.enemyDamage('sapper', e.buffed);
+    this.pulse('sapper', target, radius);
+    this.burst(target.x, target.y, '#e6bb8a', 23);
+    for (const s of [...this.structures.values()]) {
+      if (this.phase === 'lost') return;
+      if (!isBlocking(s) || distance(s, target) > radius) continue;
+      // Abstract siege strike; reinforced walls and closed gates have a distinct resistance.
+      const factor = s.type === 'fortified' || s.type === 'gate' ? .4 : s.type === 'wall' ? 1 : .55;
+      this.damageStructure(s, Math.max(1, Math.round(damage * factor)));
+    }
+    if (distance(FORT, target) <= 45) this.damageFort(Math.max(1, Math.round(damage * .6)));
+    if (this.phase !== 'lost') this.say('Sapper strike! Fortified walls resist it.', 2.2);
+  }
+
+  updateInfantry(e, stats, dt) {
+    const trapTriggered = this.triggerTrap(e);
+    if (e.hp <= 0 || this.phase === 'lost') return;
+    const damage = this.enemyDamage(e.type, e.buffed);
+    if (e.type === 'sapper' && e.windup > 0) {
+      e.windup = Math.max(0, e.windup - dt);
+      if (e.windup <= .00001) {
+        this.sapperStrike(e);
+        e.windupTarget = null; e.windup = 0; e.cooldown = stats.fireRate;
+      }
+      return;
+    }
+    if (e.type === 'archer' || e.type === 'crossbow') {
+      const structure = this.closestStructure(e, s => isBlocking(s) && distance(e, s) <= stats.range);
+      const target = structure || (distance(e, FORT) < stats.range + 24 ? FORT : null);
+      if (target) {
+        e.angle = Math.atan2(target.y - e.y, target.x - e.x);
+        if (e.cooldown <= 0) {
+          this.fire(e.x, e.y, target, damage, false, e.type === 'crossbow' ? 'bolt' : 'arrow');
+          e.cooldown = stats.fireRate;
+        }
+        return;
+      }
+    }
+    if (e.type === 'sapper' && e.cooldown <= 0) {
+      const barrier = this.closestStructure(e, s => isBarrier(s) && isBlocking(s) && distance(e, s) <= stats.range);
+      const target = barrier || (distance(e, FORT) < 47 ? FORT : null);
+      if (target) { this.beginWindup(e, target, 1.35); this.say('Sapper preparing a siege strike!', 2); return; }
+    }
+    if (distance(e, FORT) < 47 && e.type !== 'sapper') {
+      if (e.cooldown <= 0) { this.damageFort(damage); e.cooldown = stats.fireRate; }
+      return;
+    }
+    if (e.type === 'sapper' && distance(e, FORT) < 47) return;
+    if (this.combatElapsed >= e.pathAt || !e.path.length) {
+      e.path = this.infantryPath(e);
+      e.pathAt = this.combatElapsed + .8;
+    }
+    while (e.path.length > 1 && distance(e, e.path[0]) <= 3) e.path.shift();
+    const waypoint = e.path[0] || FORT;
+    const a = Math.atan2(waypoint.y - e.y, waypoint.x - e.x);
+    e.angle = a;
+    const stride = Math.min(distance(e, waypoint), stats.speed * dt * (e.buffed ? 1.18 : 1));
+    const nx = e.x + Math.cos(a) * stride, ny = e.y + Math.sin(a) * stride;
+    const obstruction = this.closestStructure({ x: nx, y: ny }, s => isBlocking(s) && distance(s, { x: nx, y: ny }) < 21);
+    if (obstruction) {
+      e.angle = Math.atan2(obstruction.y - e.y, obstruction.x - e.x);
+      if (e.cooldown <= 0) {
+        if (e.type === 'sapper') {
+          this.beginWindup(e, obstruction, 1.35);
+          this.say('Sapper preparing a siege strike!', 2);
+        } else { this.damageStructure(obstruction, damage); e.cooldown = stats.fireRate; }
+      }
+    } else {
+      e.x = nx; e.y = ny;
+      if (distance(e, waypoint) <= 3) e.path.shift();
+    }
+    if (!trapTriggered && this.phase !== 'lost') this.triggerTrap(e);
+  }
+
+  updateBoss(e, stats, dt) {
+    if (e.windup > 0) {
+      e.windup = Math.max(0, e.windup - dt);
+      if (e.windup <= .00001) {
+        const primary = e.windupTarget;
+        const secondary = this.closestStructure(e, s => Boolean(weaponStats[s.type])) || FORT;
+        if (primary) {
+          this.pulse('boss', e, 52);
+          this.fire(e.x - 30, e.y - 8, primary, this.enemyDamage('boss'), false, 'bombard');
+          this.fire(e.x - 30, e.y + 8, secondary, this.enemyDamage('boss'), false, 'shell');
+          this.say('Dreadwake broadside! Target the flagship.', 2.5);
+        }
+        e.windupTarget = null; e.windup = 0; e.cooldown = stats.fireRate;
+      }
+      return;
+    }
+    if (e.x > e.goalX) e.x = Math.max(e.goalX, e.x - stats.speed * dt);
+    if (e.cooldown <= 0 && distance(e, FORT) <= stats.range) {
+      this.beginWindup(e, FORT, 1.6);
+      this.say('Dreadwake preparing a broadside!', 2.2);
+    }
   }
 
   updateEnemies(dt) {
+    const commanders = this.enemies.filter(e => e.hp > 0 && e.type === 'commander');
     for (const e of [...this.enemies]) {
       if (this.phase === 'lost') break;
       if (e.hp <= 0) continue;
@@ -586,48 +852,26 @@ export class SiegeGame {
       e.cooldown = Math.max(0, e.cooldown - dt);
       e.bob += dt * 3;
       if (isInfantry(e)) {
-        const trapTriggered = this.triggerTrap(e);
-        if (e.hp <= 0) continue;
-        const a = Math.atan2(FORT.y - e.y, FORT.x - e.x);
-        e.angle = a;
-        const nx = e.x + Math.cos(a) * stats.speed * dt, ny = e.y + Math.sin(a) * stats.speed * dt;
-        const obstruction = this.closestStructure({ x: nx, y: ny }, s => isBlocking(s) && distance(s, { x: nx, y: ny }) < 21);
-        if (e.type === 'archer') {
-          // Archers seek the keep but stop and fire when a defensive target is in range.
-          const structure = this.closestStructure(e, s => isBlocking(s) && distance(e, s) <= stats.range);
-          const target = structure || (distance(e, FORT) < stats.range + 24 ? FORT : null);
-          if (target) {
-            e.angle = Math.atan2(target.y - e.y, target.x - e.x);
-            if (e.cooldown <= 0) {
-              this.fire(e.x, e.y, target, this.enemyDamage(e.type), false, 'arrow');
-              e.cooldown = stats.fireRate;
-            }
-          } else if (!obstruction) { e.x = nx; e.y = ny; }
-        } else if (obstruction) {
-          // Melee raiders stop to breach an actual obstacle instead of walking through it.
-          if (e.cooldown <= 0) { this.damageStructure(obstruction, this.enemyDamage(e.type)); e.cooldown = stats.fireRate; }
-        } else if (distance(e, FORT) < 47) {
-          if (e.cooldown <= 0) { this.damageFort(this.enemyDamage(e.type)); e.cooldown = stats.fireRate; }
-        } else {
-          e.x = nx; e.y = ny;
-        }
-        if (!trapTriggered && this.phase !== 'lost') this.triggerTrap(e);
+        e.buffed = e.type !== 'commander' && commanders.some(c => c.hp > 0 && distance(c, e) <= 105);
+        this.updateInfantry(e, stats, dt);
         continue;
       }
+      if (e.type === 'boss') { this.updateBoss(e, stats, dt); continue; }
       if (e.type === 'landing') {
-        e.goalX = shoreColumn(clamp(Math.floor(e.y / CELL), 0, rows - 1)) * CELL + 10;
+        e.goalX = this.shoreColumn(clamp(Math.floor(e.y / CELL), 0, rows - 1)) * CELL + 10;
       }
       if (e.x > e.goalX) e.x = Math.max(e.goalX, e.x - stats.speed * dt);
       if (e.type === 'landing' && e.x <= e.goalX + 1) {
         e.landed = true; e.hp = 0;
-        const landX = e.x - 60;
-        for (const [i, role] of ['troop', 'archer', 'troop'].entries()) {
-          const y = clamp(e.y + (i - 1) * 17, 25, HEIGHT - 25);
+        if (this.battle) this.battle.landings++;
+        const landX = e.x - 60, squad = squadForWave(this.wave);
+        for (const [i, role] of squad.entries()) {
+          const y = clamp(e.y + (i - (squad.length - 1) / 2) * 17, 25, HEIGHT - 25);
           const pos = this.landingSpawnPoint(landX, y);
-          this.spawn(role, pos.x, pos.y);
+          this.spawn(role, pos.x, pos.y, { group: e.group, beachRow: e.beachRow });
         }
         if (this.target === e.id) this.clearTarget('Transport beached! Tap landed troops to aim.');
-        else this.say('Landing craft beached! Raiders and archers are advancing.', 3);
+        else this.say('Landing craft beached! An enemy squad is advancing.', 3);
       } else if (e.type !== 'landing' && e.cooldown <= 0) {
         const target = this.navalTarget(e);
         if (distance(e, target) <= stats.range) {
@@ -662,12 +906,12 @@ export class SiegeGame {
           p.vx = Math.cos(a); p.vy = Math.sin(a);
         }
         p.x += p.vx * p.speed * dt; p.y += p.vy * p.speed * dt;
-        if (e && distance(p, e) < (isInfantry(e) ? 12 : 21)) {
-          this.damageEnemy(e, p.damage);
+        if (e && distance(p, e) < (isInfantry(e) ? 12 : e.type === 'boss' ? 42 : 21)) {
+          this.damageEnemy(e, p.damage, p.kind);
           p.life = 0;
           if (p.kind === 'mortar') {
             for (const other of this.enemies) {
-              if (other !== e && other.hp > 0 && distance(e, other) <= 58) this.damageEnemy(other, Math.ceil(p.damage * .45));
+              if (other !== e && other.hp > 0 && distance(e, other) <= 58) this.damageEnemy(other, Math.ceil(p.damage * .45), 'mortar');
             }
             this.burst(e.x, e.y, '#e9cb9c', 26);
           }
@@ -695,7 +939,10 @@ export class SiegeGame {
     this.score += 100 * this.wave;
     const bonus = 40 + 10 * this.wave;
     this.coins += bonus;
-    if (this.battle) this.battle.goldEarned += bonus;
+    if (this.battle) {
+      this.battle.goldEarned += bonus;
+      this.battle.bossRetreated = this.enemies.filter(e => e.type === 'boss' && e.hp > 0).length;
+    }
     this.finishReport('cleared');
     this.wave++;
     this.enemies.length = 0;
@@ -721,6 +968,8 @@ export class SiegeGame {
     this.shake = Math.max(0, this.shake - dt);
     for (const p of this.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 32 * dt; p.life -= dt; }
     this.particles = this.particles.filter(p => p.life > 0);
+    for (const effect of this.effects) effect.life -= dt;
+    this.effects = this.effects.filter(effect => effect.life > 0);
     if (this.phase === 'build') {
       if (this.time <= .00001) this.startCombat();
       return;
@@ -729,8 +978,9 @@ export class SiegeGame {
     this.combatElapsed += dt;
     while (this.spawnQueue.length && this.spawnQueue[0].at <= this.combatElapsed) {
       const spawn = this.spawnQueue.shift();
-      this.spawn(spawn.type, WIDTH - 8, spawn.y);
-      if (spawn.type === 'landing') this.say('Landing craft incoming! Focus it before it reaches the shore.', 2.7);
+      this.spawn(spawn.type, WIDTH - 8, spawn.y, spawn);
+      if (spawn.type === 'boss') this.say('Dreadwake flagship sighted! Prepare for the broadside.', 4);
+      else if (spawn.type === 'landing') this.say('Landing craft incoming! Intercept it before beaching.', 2.7);
     }
     this.updateEnemies(dt);
     if (this.phase === 'lost') return;
