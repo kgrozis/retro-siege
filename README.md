@@ -96,7 +96,7 @@ After a successful HTTPS deployment, open the verified Pages URL in Safari, rota
 - [Agent instructions](AGENTS.md): engineering workflow and team responsibilities
 - [Changelog](CHANGELOG.md): release history
 
-**Status:** v0.4 Total Siege is live on [GitHub Pages](https://kgrozis.github.io/retro-siege/play.html) ([PR #23](https://github.com/kgrozis/retro-siege/pull/23), [deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52771201941)). It includes coordinated fleets, multi-beach landings, specialist infantry squads, operable gates, three maps, the recurring Dreadwake boss, original 16-bit visuals, optional sound effects and safe update recovery. All 46 automated tests, independent model QA (105 games), build, CI and representative live desktop smoke passed. If an older cached root shows v0.2/v0.3, use the [fresh play URL](https://kgrozis.github.io/retro-siege/play.html). Physical iPhone/iPad Safari and installed-PWA acceptance remain unverified. Full campaign is planned for v0.5; see the [development status](docs/DEVELOPMENT_STATUS.md) and [release checklist](docs/RELEASE_CHECKLIST.md).
+**Status:** v0.4 Total Siege is live on [GitHub Pages](https://kgrozis.github.io/retro-siege/play.html) ([PR #23](https://github.com/kgrozis/retro-siege/pull/23), [deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52771201941)). It includes coordinated fleets, multi-beach landings, specialist infantry squads, operable gates, three maps, the recurring Dreadwake boss, original 16-bit visuals, optional sound effects and safe update recovery. All 46 automated tests, independent model QA (105 games), build, CI and representative live desktop smoke passed. If an older cached root shows v0.2/v0.3, use the [fresh play URL](https://kgrozis.github.io/retro-siege/play.html). Physical iPhone/iPad Safari and installed-PWA acceptance remain unverified. v0.5 Conquest Campaign is a locally verified release candidate (58 automated tests, scaled input, independent campaign QA and production build passed; not yet published); see the [development status](docs/DEVELOPMENT_STATUS.md) and [release checklist](docs/RELEASE_CHECKLIST.md).
 
 ## Development roadmap
 
@@ -106,7 +106,7 @@ Owner-approved milestone sequence; future feature/content targets are plans, not
 |---|---|---|
 | 0.1–0.3 | Arcade Foundations → Land Invasion → Art of Defense | Playable prototype, mixed fleet and infantry, manual targeting and tactical construction; hosted baseline. |
 | 0.4 | **Total Siege — released** | Coordinated fleets, multi-beach invasions, specialist squads, gates, three maps, flagship boss, original 16-bit visuals, optional sound effects and update recovery. |
-| 0.5 | **Conquest Campaign** | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, campaign skill trees and weapon/capacity unlocks. |
+| 0.5 | **Conquest Campaign — local release candidate** | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, campaign skill trees and weapon/capacity unlocks. |
 | 0.6 | **Living Fortress** | Barracks, resources, engineering/logistics skills, fortress upgrades, buildable moats, operable drawbridges, friendly sorties and enemy crossing specialists. |
 | 0.7 | **Naval Warfare** | Friendly fleet, ship orders, naval missions and a major original 32-bit-inspired art/animation overhaul. |
 | 0.8 | **Legendary Commanders** | Eight original commanders and commander-specific skill trees, rival generals, survival/sandbox/daily challenge modes, records. |
@@ -114,9 +114,18 @@ Owner-approved milestone sequence; future feature/content targets are plans, not
 | 1.0 | **Definitive Release** | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability. |
 | 1.1+ | **Multiplayer (separate initiative)** | Explore online multiplayer via dedicated backend; scope, modes and dates not committed. |
 
+### Current sprint — Conquest Campaign
+
+- [#36 — four kingdoms and 12 original battlefields](https://github.com/kgrozis/retro-siege/issues/36)
+- [#37 — finite missions, bosses and stars](https://github.com/kgrozis/retro-siege/issues/37)
+- [#38 — campaign selection and reliable local save/resume](https://github.com/kgrozis/retro-siege/issues/38)
+- [#24 — arsenal capabilities and building caps](https://github.com/kgrozis/retro-siege/issues/24), [#25 — skill points and unlock tree](https://github.com/kgrozis/retro-siege/issues/25), [#26 — touch-first skill tree](https://github.com/kgrozis/retro-siege/issues/26), [#28 — balance and independent QA](https://github.com/kgrozis/retro-siege/issues/28)
+
+The candidate retains unrestricted Classic Arcade and manual aim. Select **Campaign** and a difficulty from the READY menu to enter the War Table, choose an unlocked mission, and tap Begin. Return to the Skill Tree between missions to spend or refund earned points. Full campaign and skill-tree functionality will be marked live after CI and production verification. Campaign progression is local to each browser/device and difficulty; use one active campaign tab per difficulty. There is no cloud or multi-tab synchronization, and an interrupted live battle is not resumed.
+
 ### Progression and moat defense
 
-Campaign introduces star-earned skill points and four shared branches in v0.5 (Gunnery, Siegeworks, Coastal Watch and Engineering). Proposed capacity unlocks: cannon 2 → 3 → 4 → 6; mortar locked → 1 → 2 → 3; archer tower 1 → 2 → 3 → 5. Classic Arcade retains the v0.4 unrestricted construction rules and explicit player targeting. In v0.6 Engineering expands into moats, drawbridges, friendly troop sorties, and enemy crossing specialists; commander-specific trees arrive in v0.8. Values are balance targets, not guarantees. See [planned skill tree and moat design](docs/GAME_DESIGN.md#v05-campaign-skill-trees-planned), [backlog](docs/BACKLOG.md), and [#25 — progression](https://github.com/kgrozis/retro-siege/issues/25), [#24 — arsenal](https://github.com/kgrozis/retro-siege/issues/24), [#30 — moats](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridges](https://github.com/kgrozis/retro-siege/issues/31), [#32 — crossing specialists](https://github.com/kgrozis/retro-siege/issues/32).
+The v0.5 candidate introduces star-earned skill points and four shared branches in v0.5 (Gunnery, Siegeworks, Coastal Watch and Engineering). Proposed capacity unlocks: cannon 2 → 3 → 4 → 6; mortar locked → 1 → 2 → 3; archer tower 1 → 2 → 3 → 5. Classic Arcade retains the v0.4 unrestricted construction rules and explicit player targeting. In v0.6 Engineering expands into moats, drawbridges, friendly troop sorties, and enemy crossing specialists; commander-specific trees arrive in v0.8. Values are balance targets, not guarantees. See [planned skill tree and moat design](docs/GAME_DESIGN.md#v05-campaign-skill-trees-planned), [backlog](docs/BACKLOG.md), and [#25 — progression](https://github.com/kgrozis/retro-siege/issues/25), [#24 — arsenal](https://github.com/kgrozis/retro-siege/issues/24), [#30 — moats](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridges](https://github.com/kgrozis/retro-siege/issues/31), [#32 — crossing specialists](https://github.com/kgrozis/retro-siege/issues/32).
 
 ### Graphics roadmap
 

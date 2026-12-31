@@ -11,7 +11,7 @@ const base = 'https://example.test/retro-siege/';
 const localPath = ref => new URL(ref,base).pathname.slice(new URL(base).pathname.length);
 assert.ok(html.includes(`name="retro-siege-release" content="${version}"`), 'HTML release marker must match package.');
 assert.ok(html.includes(`>v${version.split('.').slice(0,2).join('.')}</span>`), 'Visible release version must match package.');
-for (const id of ['battlefield','wall','cannon','repair','tower','upgrade','gate','toggleGate','mortar','trap','piece','undo','rotate','difficulty','map','difficultyPanel','sound','threat','updateBanner','updateStatus','applyUpdate','dismissUpdate','intel','intelPanel','report','reportPanel','target','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore']) {
+for (const id of ['battlefield','wall','cannon','repair','tower','upgrade','gate','toggleGate','mortar','trap','piece','undo','rotate','difficulty','map','difficultyPanel','sound','threat','updateBanner','updateStatus','applyUpdate','dismissUpdate','intel','intelPanel','report','reportPanel','target','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore','mode','campaignHub','canvasViewport','missionList','skillList','campaignProgress','campaignPoints','missionsTab','skillsTab','respec','campaignResult','missionResultStars','objectiveStatus','battleStats','mapSetting']) {
   assert.ok(new RegExp(`id=["']${id}["']`).test(html), `Missing #${id}`);
 }
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
@@ -41,6 +41,8 @@ assert.ok(sw.includes(`const RELEASE = '${version}'`) && sw.includes(`retro-sieg
 assert.ok(sw.includes("event.data?.type === 'ACTIVATE_UPDATE'"), 'Explicit worker activation protocol missing.');
 assert.ok(sw.includes("const PLAY = url('./play.html')"), 'Recovery shell not precached.');
 assert.ok(html.includes('data-sound-label'),'Sound UI contract missing.');
+for(const mode of ['arcade','campaign']) assert.ok(html.includes(`value="${mode}"`), `Missing mode option ${mode}`);
+assert.ok(html.includes('id="campaignHub"')&&html.includes('id="skillList"')&&html.includes('id="missionList"'), 'Campaign hub contract missing.');
 for(const map of ['harbor','cape','inlet']) assert.ok(html.includes(`value="${map}"`), `Missing map option ${map}`);
 const buildScript = await readFile(at('scripts/build.mjs'),'utf8');
 const localServer = await readFile(at('scripts/serve.mjs'),'utf8');
@@ -74,4 +76,4 @@ for (const item of await readdir(at('src'), { withFileTypes: true })) {
 }
 await checkJs(at('scripts'));
 assert.equal(spawnSync(process.execPath,['--check',at('sw.js')]).status,0);
-console.log('✓ HUD contracts, local asset paths, relative PWA scope, and JS syntax verified');
+console.log('✓ HUD/campaign contracts, local asset paths, relative PWA scope, and JS syntax verified');

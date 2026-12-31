@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CLASSIC_MAP_IDS, MISSIONS, BASE_UNLOCKS } from '../src/campaign.js';
 import { SiegeGame, COST, PHASE_TIME, FORT, fleetForWave, ENEMY_TYPES, WALL_PIECES, WALL_SHAPES, wallOffsets, DIFFICULTIES, MAPS, shoreColumn, attackGroups, squadForWave, CELL } from '../src/model.js';
 
 const create = () => new SiegeGame({ random: () => .35 });
@@ -585,9 +586,10 @@ test('game-over stops all same-tick updates before rewards can diverge from fina
 });
 
 test('three original maps have distinct playable shorelines, retain map choice and validate terrain', () => {
-  assert.deepEqual(Object.keys(MAPS), ['harbor', 'cape', 'inlet']);
-  assert.equal(new Set(Object.values(MAPS).map(map => JSON.stringify(map.shore))).size, 3);
-  for (const [mapId, map] of Object.entries(MAPS)) {
+  assert.deepEqual(CLASSIC_MAP_IDS, ['harbor', 'cape', 'inlet']);
+  assert.equal(new Set(CLASSIC_MAP_IDS.map(id => JSON.stringify(MAPS[id].shore))).size, 3);
+  for (const mapId of CLASSIC_MAP_IDS) {
+    const map = MAPS[mapId];
     const game = create();
     assert.equal(game.setMap(mapId), true);
     assert.equal(game.map, map);
@@ -607,7 +609,7 @@ test('three original maps have distinct playable shorelines, retain map choice a
 });
 
 test('attack groups match exact fleet and occupy coordinated distinct lanes and multiple beaches', () => {
-  for (const mapId of Object.keys(MAPS)) {
+  for (const mapId of CLASSIC_MAP_IDS) {
     for (let seed = 1; seed <= 10; seed++) {
       let n = seed;
       const random = () => { n = (Math.imul(1664525, n) + 1013904223) >>> 0; return n / 4294967296; };
@@ -636,7 +638,7 @@ test('attack groups match exact fleet and occupy coordinated distinct lanes and 
 });
 
 test('multi-beach landings spawn exact advanced squads on inland tiles and clear selected boat lock', () => {
-  for (const mapId of Object.keys(MAPS)) {
+  for (const mapId of CLASSIC_MAP_IDS) {
     const game = new SiegeGame({ random: () => .35, map: mapId });
     game.wave = 5; game.advance(); game.advance();
     const plan = game.spawnQueue.filter(s => s.type === 'landing');
@@ -844,4 +846,257 @@ test('rotation getter stays synchronized with normalized turn across pieces', ()
   game.rotate();
   assert.equal(game.turn, 2);
   assert.equal(game.rotation, 'horizontal');
+});
+
+const mission = (id = 'beacon', unlocks = BASE_UNLOCKS) => new SiegeGame({
+  random: () => .35, campaignMission: MISSIONS.find(m => m.id === id), unlocks,
+});
+
+test('campaign maps, finite waves and boss intel match mission selection; Classic keeps three map choices', () => {
+  assert.equal(MISSIONS.length, 12);
+  assert.equal(new Set(MISSIONS.map(m => m.mapId)).size, 12);
+  assert.equal(new Set(MISSIONS.map(m => JSON.stringify(MAPS[m.mapId].shore))).size, 12);
+  for (const m of MISSIONS) {
+    const game = mission(m.id);
+    assert.equal(game.phase, 'intro');
+    assert.equal(game.mapId, m.mapId);
+    assert.equal(game.setMap('harbor'), false);
+    assert.equal(game.wave, m.startWave);
+    assert.equal(game.coins, 180 + 15 * (m.startWave - 1) + (m.boss ? 15 : 0));
+    assert.equal(game.time, PHASE_TIME.build);
+    assert.equal(game.map.beaches.length, 3);
+    for (const s of game.structures.values()) assert.ok(s.col < game.shoreColumn(s.row) - 1);
+    for (let w = m.startWave; w < m.startWave + m.waveCount; w++) {
+      game.wave = w;
+      const isBossWave = Boolean(m.boss && w === m.startWave + m.waveCount - 1);
+      const intel = game.waveIntel();
+      const fleet = game.fleetSchedule();
+      assert.equal(Boolean(intel.boss), isBossWave);
+      assert.deepEqual(fleet.map(s => s.type), intel.groups.flat());
+      assert.equal(fleet.some(s => s.type === 'boss'), isBossWave);
+      if (isBossWave) {
+        assert.equal(intel.bossName, m.bossName);
+        assert.equal(game.spawn('boss', 900, 270).name, m.bossName);
+      }
+    }
+    game.reset();
+    assert.equal(game.wave, m.startWave);
+    assert.equal(game.mapId, m.mapId);
+  }
+  const classic = new SiegeGame({ map: 'cape' });
+  assert.equal(classic.setMap('saltreach'), false);
+  assert.equal(classic.setMission(MISSIONS[3]), true);
+  assert.equal(classic.mapId, 'saltreach');
+  assert.equal(classic.advance(), true);
+  assert.equal(classic.setMission(null), false);
+  classic.damageFort(100);
+  assert.equal(classic.setMission(null), true);
+  assert.equal(classic.mapId, 'cape');
+  assert.equal(classic.missionResult, null);
+  assert.equal(classic.buildAvailability('mortar').ok, true);
+  assert.ok(fleetForWave(6).includes('boss'));
+});
+
+test('campaign weapon caps include starter cannons; destruction and undo free a slot', () => {
+  const game = mission('beacon', { ...BASE_UNLOCKS, cannon: 3, tower: 1, mortar: 1 });
+  game.advance();
+  assert.deepEqual(game.buildAvailability('cannon'), { ok: true, reason: '', count: 2, cap: 3 });
+  assert.equal(game.setTool('cannon'), true);
+  assert.equal(game.place(10, 4), true);
+  assert.equal(game.buildAvailability('cannon').ok, false);
+  assert.equal(game.placementResult(10, 3).ok, false);
+  assert.equal(game.place(10, 3), false);
+  assert.equal(game.coins, 180 - COST.cannon);
+  assert.equal(game.undo(), true);
+  assert.equal(game.buildAvailability('cannon').ok, true);
+  assert.equal(game.coins, 180);
+  assert.equal(game.place(10, 4), true);
+  game.damageStructure(game.structures.get('10,4'), 100);
+  assert.equal(game.buildAvailability('cannon').ok, true);
+  assert.equal(game.setTool('tower'), true);
+  assert.equal(game.place(10, 3), true);
+  assert.equal(game.buildAvailability('tower').ok, false);
+  assert.equal(game.place(10, 2), false);
+  assert.equal(game.undo(), true);
+  assert.equal(game.buildAvailability('tower').ok, true);
+  assert.equal(game.setTool('mortar'), true);
+  assert.equal(game.place(10, 2), true);
+  assert.equal(game.buildAvailability('mortar').ok, false);
+  assert.equal(game.undo(), true);
+  assert.equal(game.buildAvailability('mortar').ok, true);
+
+  const base = mission();
+  base.advance();
+  assert.equal(base.buildAvailability('cannon').count, 2);
+  assert.equal(base.setTool('cannon'), false);
+  base.damageStructure(base.structures.get('7,5'), 100);
+  assert.equal(base.setTool('cannon'), true);
+  assert.equal(base.place(7, 5), true);
+  assert.equal(base.buildAvailability('cannon').ok, false);
+  assert.equal(base.undo(), true);
+  assert.equal(base.buildAvailability('cannon').ok, true);
+  assert.equal(base.structures.has('7,5'), false);
+});
+
+test('campaign flags gate skills without disabling ordinary gates; repairs and undo respect bonuses', () => {
+  const base = mission();
+  base.advance();
+  for (const tool of ['upgrade', 'trap', 'mortar']) {
+    assert.equal(base.setTool(tool), false);
+    base.tool = tool;
+    assert.equal(base.place(9, 5), false);
+    assert.equal(base.coins, 180);
+  }
+  assert.equal(base.setTool('gate'), true);
+  assert.equal(base.place(10, 3), true);
+  assert.equal(base.structures.get('10,3').maxHp, 85);
+  assert.equal(base.setTool('toggleGate'), true);
+  assert.equal(base.place(10, 3), true);
+  assert.equal(base.structures.get('10,3').open, true);
+  assert.equal(base.undo(), true);
+  assert.equal(base.structures.get('10,3').open, false);
+
+  const unlocks = { ...BASE_UNLOCKS, fortifiedWall: true, spikeTrap: true, reinforcedGate: true, repairBonus: true };
+  const skilled = mission('beacon', unlocks);
+  unlocks.reinforcedGate = false; // Run snapshot doesn't change when the skill profile changes.
+  skilled.advance();
+  for (const [tool, cell, hp] of [['gate', [10, 3], 115], ['trap', [11, 3], 1], ['upgrade', [9, 5], 80]]) {
+    assert.equal(skilled.setTool(tool), true);
+    assert.equal(skilled.place(...cell), true);
+    assert.equal(skilled.structures.get(cell.join(',')).maxHp, hp);
+  }
+  skilled.damageFort(60);
+  const gate = skilled.structures.get('10,3');
+  skilled.damageStructure(gate, 60);
+  skilled.setTool('repair');
+  assert.equal(skilled.repair(5, 8), true);
+  assert.equal(skilled.fortHp, 75);
+  assert.equal(skilled.undo(), true);
+  assert.equal(skilled.fortHp, 40);
+  assert.equal(skilled.repair(10, 3), true);
+  assert.equal(gate.hp, 97);
+  assert.equal(skilled.undo(), true);
+  assert.equal(gate.hp, 55);
+  skilled.reset();
+  assert.equal(skilled.unlocks.reinforcedGate, true);
+  assert.equal(skilled.buildAvailability('upgrade').ok, true);
+});
+
+test('campaign success awards one, two or three stars strictly by objective and final fortress HP', () => {
+  for (const [ships, hp, stars] of [[2, 100, 1], [3, 74, 2], [3, 75, 3], [5, 100, 3]]) {
+    const game = mission();
+    assert.equal(game.advance(), true);
+    assert.equal(game.advance(), true);
+    assert.equal(game.time, PHASE_TIME.combat);
+    for (let i = 0; i < ships; i++) game.kill(game.spawn('scout', 700, 70));
+    game.damageFort(100 - hp);
+    assert.deepEqual(game.missionObjective(), { type: 'shipsSunk', target: 3, progress: ships, met: ships >= 3 });
+    game.completeWave();
+    assert.equal(game.phase, 'won');
+    assert.equal(game.wave, 1);
+    assert.equal(game.missionResult.success, true);
+    assert.equal(game.missionResult.stars, stars);
+    assert.equal(game.missionResult.fortHp, hp);
+    assert.equal(game.missionResult.shipsSunk, ships);
+    assert.equal(game.missionResult.wavesCleared, 1);
+    assert.equal(game.lastReport.shipsSunk, ships);
+    const result = game.missionResult;
+    const coins = game.coins, score = game.score;
+    assert.equal(game.advance(), false);
+    game.update(60);
+    game.completeWave();
+    game.damageFort(100);
+    assert.equal(game.missionResult, result);
+    assert.equal(game.fortHp, hp);
+    assert.equal(game.coins, coins);
+    assert.equal(game.score, score);
+  }
+});
+
+test('mission objectives aggregate waves, use maximum landings and include live progress', () => {
+  for (const [landings, expectedStars] of [[1, 3], [2, 1]]) {
+    const game = mission('cinder');
+    game.advance(); game.advance();
+    game.battle.landings = 1;
+    game.kill(game.spawn('scout', 700, 70));
+    game.completeWave();
+    assert.equal(game.phase, 'build');
+    assert.equal(game.wave, 2);
+    assert.equal(game.missionProgress.wavesCleared, 1);
+    assert.equal(game.missionResult, null);
+    assert.equal(game.missionObjective().progress, 1);
+    game.advance();
+    game.battle.landings = landings - 1;
+    assert.deepEqual(game.missionObjective(), { type: 'landings', target: 1, progress: landings, met: landings <= 1 });
+    game.kill(game.spawn('scout', 700, 70));
+    game.completeWave();
+    assert.equal(game.phase, 'won');
+    assert.equal(game.missionResult.landings, landings);
+    assert.equal(game.missionResult.shipsSunk, 2);
+    assert.equal(game.missionResult.stars, expectedStars);
+    assert.equal(game.missionResult.wavesCleared, 2);
+  }
+});
+
+test('boss mission must sink its final flagship; lost fort or surviving boss earns zero stars', () => {
+  for (const sinkBoss of [false, true]) {
+    const game = mission('moonbreak');
+    game.advance(); game.advance();
+    assert.equal(game.waveIntel().boss, 0);
+    game.completeWave();
+    assert.equal(game.phase, 'build');
+    assert.equal(game.waveIntel().boss, 1);
+    game.advance();
+    const boss = game.spawn('boss', 750, 270);
+    if (sinkBoss) game.kill(boss);
+    game.completeWave();
+    assert.equal(game.phase, sinkBoss ? 'won' : 'lost');
+    assert.equal(game.missionResult.success, sinkBoss);
+    assert.equal(game.missionResult.stars, sinkBoss ? 3 : 0);
+    assert.equal(game.missionResult.bossSunk, Number(sinkBoss));
+    assert.equal(game.missionResult.bossRetreated, Number(!sinkBoss));
+    assert.equal(game.advance(), false);
+  }
+  const game = mission();
+  game.advance(); game.advance();
+  for (let i = 0; i < 3; i++) game.kill(game.spawn('scout', 700, 70));
+  game.damageFort(100);
+  assert.equal(game.phase, 'lost');
+  assert.equal(game.missionResult.stars, 0);
+  assert.equal(game.missionResult.objectiveMet, true);
+  assert.equal(game.missionResult.wavesCleared, 0);
+  assert.equal(game.missionResult.fortDamage, 100);
+  assert.equal(game.lastReport.outcome, 'lost');
+});
+
+test('campaign objectives support survival and fortress HP; first mission can be played with deliberate taps', () => {
+  const survival = { ...MISSIONS[0], objective: { type: 'survive', target: 1 } };
+  const game = new SiegeGame({ random: () => .35, campaignMission: survival });
+  game.advance(); game.advance();
+  assert.equal(game.missionObjective().met, false);
+  // No auto-aim even when the two starter cannons have targets available.
+  game.update(2);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  for (let t = 0; t < 49 && game.phase === 'combat'; t += .5) {
+    if (!game.lockedTarget()) {
+      const enemy = game.enemies.find(e => e.hp > 0 && game.weaponCoverage(e).inRange > 0);
+      if (enemy) game.selectTarget(enemy.x, enemy.y);
+    }
+    game.update(.5);
+  }
+  assert.equal(game.phase, 'won');
+  assert.ok(game.missionResult.stars >= 2);
+  assert.equal(game.missionObjective().progress, 1);
+
+  const hpMission = mission('kelpwatch');
+  hpMission.advance(); hpMission.advance();
+  hpMission.damageFort(40);
+  assert.deepEqual(hpMission.missionObjective(), { type: 'fortHp', target: 65, progress: 60, met: false });
+  hpMission.completeWave();
+  hpMission.setTool('repair');
+  hpMission.repair(5, 8);
+  hpMission.advance();
+  hpMission.completeWave();
+  assert.equal(hpMission.missionResult.fortHp, 85);
+  assert.equal(hpMission.missionResult.stars, 3);
 });

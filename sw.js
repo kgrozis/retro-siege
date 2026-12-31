@@ -1,14 +1,14 @@
 // Cache each complete release together. The root/index remain pinned to the active
 // worker; play.html is deliberately network-first so a user can escape an old shell.
-const RELEASE = '0.4.0';
-const CACHE = 'retro-siege-v0.4.0';
+const RELEASE = '0.5.0';
+const CACHE = 'retro-siege-v0.5.0';
 const SCOPE = self.registration.scope;
 const url = path => new URL(path, SCOPE).href;
 const versioned = path => url(`${path}?v=${RELEASE}`);
 const SHELL = url('./index.html');
 const PLAY = url('./play.html');
 const CORE = [SHELL, PLAY, ...[
-  './styles.css', './src/platform.js', './src/model.js', './src/render.js', './src/game.js',
+  './styles.css', './src/platform.js', './src/model.js', './src/render.js', './src/campaign.js', './src/campaign-ui.js', './src/game.js',
   './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png',
   './assets/icon-512.png', './assets/icon-maskable.png'
 ].map(versioned)];

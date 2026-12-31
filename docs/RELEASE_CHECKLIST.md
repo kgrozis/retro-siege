@@ -1,4 +1,52 @@
-# Release Checklist — v0.4 Total Siege
+# Release Checklist — v0.5 Conquest Campaign
+
+**Candidate status:** Local candidate PASS. Independent gameplay, progression, scaled touch and cache tests and production build passed. CI, Pages and real browser/device verification pending. v0.4 remains the verified hosted prototype.
+
+## Campaign content and rules
+
+- [x] Four original kingdoms and 12 unique playable battlefields, all map geometry checked (36 beaches, 25,233 sampled inland positions); original procedural render source and map contracts reviewed. Actual browser visual review pending.
+- [x] Separate Classic Arcade and Campaign with explicit mission selection, all objectives and unlock prerequisites visible before starting.
+- [x] Finite mission success/failure and boss encounters; outcome stops combat and prevents further damage/reward, clear report and return/replay/next mission.
+- [x] Up to three stars with transparent criteria, monotonic best results and no duplicate skill awards; failed or abandoned missions do not unlock/win.
+- [x] Multiple skill routes viable; ordinary deliberate retarget, no automatic selection/switch; role/weapon behavior and previous Arcade mechanics unchanged.
+- [x] All 12 maps and all difficulties included in independent seeded test strategy.
+
+## Campaign tree and persistence
+
+- [x] Earn one point per newly achieved star; prerequisites/affordability and invalid choices checked, no duplicate purchases.
+- [x] Four shared branches: Gunnery, Siegeworks, Coastal Watch and Engineering; intentional purchase and confirmed respec outside active battle; clear effects and costs.
+- [x] Cannon/mortar/tower caps and gated defensive tools enforced consistently in Campaign only; starter counts, destruction, repairs, valid/invalid placements and exact Undo preserved; Classic Arcade unrestricted.
+- [x] Validated versioned local save restores progression, stars, skills/points and unlocks; malformed/unsupported/storage-unavailable safe; Arcade records preserved and distinct. Document one active campaign tab per difficulty and lack of cloud/multi-tab synchronization.
+- [x] No mid-battle resume claimed unless implemented and verified; aborted/reloaded battle gives no mission credit.
+
+## Touch, presentation and release
+
+- [x] Touch-only navigation between modes/kingdoms/missions, tree purchases/respec, builder capacity/locked feedback, mission result/return/replay passed scaled input simulation. Actual browser viewport legibility/visual review still pending.
+- [x] Original presentation paths retained (no copied material or protected music); sound optional and original 16-bit role cues preserved by source/Canvas facade regression. Actual visual/audio device review pending.
+- [x] Versioned module imports/shell/cache, fresh play recovery and safe update confirmation/regression.
+- [x] Integrated npm test/build, independent model/skill route simulations and diff check pass.
+- [ ] CI and Pages deployment pass; live v0.5 version smoke verifies Classic Arcade and campaign progression.
+- [ ] Physical iPhone Safari: [#1](https://github.com/kgrozis/retro-siege/issues/1).
+- [ ] Physical iPad Safari: [#2](https://github.com/kgrozis/retro-siege/issues/2).
+- [ ] Installed PWA/offline/update in physical iOS: [#4](https://github.com/kgrozis/retro-siege/issues/4).
+
+Work tracked in [#36](https://github.com/kgrozis/retro-siege/issues/36), [#37](https://github.com/kgrozis/retro-siege/issues/37), [#38](https://github.com/kgrozis/retro-siege/issues/38), [#24](https://github.com/kgrozis/retro-siege/issues/24), [#25](https://github.com/kgrozis/retro-siege/issues/25), [#26](https://github.com/kgrozis/retro-siege/issues/26), [#28](https://github.com/kgrozis/retro-siege/issues/28).
+
+| QA environment | Result | Evidence |
+|---|---|---|
+| Local integrated test/build | PASS | 58/58 Node tests, static verification, all three scaled smoke flows, build, identical shells, diff check |
+| Independent campaign/model balance | PASS | 72 primary progression attempts, 6 respec retries, 108 idle controls, 12-map geometry and 36 beach checks; additional Hard strategy variance documented in [development status](DEVELOPMENT_STATUS.md). |
+| Local scaled touch / update | PASS | Three simulated DOM/Canvas flows, 8 SW and 6 update-client tests; not human or real-device testing. |
+| CI and Pages | Pending | — |
+| Real browser viewport and live smoke | Pending | Local browser executable absent; no actual visual claim. |
+| Actual iPhone/iPad and installed PWA | Unverified | — |
+
+**Release disposition:** Local independent QA PASS; no unresolved P0 local implementation blocker. Recommend candidate PR/hosted release after CI and verified live Pages smoke. Do not infer browser/device acceptance from simulation.
+
+---
+
+
+# Historical Release Checklist — v0.4 Total Siege
 
 **Release status:** v0.4 hosted prototype released. Independent QA, [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) and representative live desktop browser smoke passed; physical iOS and installed-PWA acceptance remain separate.
 

@@ -2,11 +2,13 @@
  * Retro Siege — browser input, HUD, and animation-loop controller.
  * Simulation lives in ./model.js; Canvas rendering lives in ./render.js.
  */
-import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.4.0';
-import { renderGame } from './render.js?v=0.4.0';
+import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.5.0';
+import { renderGame } from './render.js?v=0.5.0';
+import { mountCampaignUI } from './campaign-ui.js?v=0.5.0';
+import { missionObjectiveLabel } from './campaign.js?v=0.5.0';
 
-export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, MAPS, shoreColumn, ENEMY_TYPES, fleetForWave, attackGroups, squadForWave, SiegeGame } from './model.js?v=0.4.0';
-export { renderGame } from './render.js?v=0.4.0';
+export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, MAPS, shoreColumn, ENEMY_TYPES, fleetForWave, attackGroups, squadForWave, SiegeGame } from './model.js?v=0.5.0';
+export { renderGame } from './render.js?v=0.5.0';
 function mount() {
   const canvas = document.querySelector('#battlefield');
   if (!canvas) return null;
@@ -16,8 +18,8 @@ function mount() {
   ctx.imageSmoothingEnabled = false;
   const game = new SiegeGame();
   const $ = id => document.getElementById(id);
-  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty', 'map'].map(id => [id, $(id)]));
-  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel', 'threat'].map(id => [id, $(id)]));
+  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty', 'map', 'mode'].map(id => [id, $(id)]));
+  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel', 'threat', 'objectiveStatus', 'battleStats', 'bestStat', 'mapSetting'].map(id => [id, $(id)]));
   let cursor = null, pointer = null, pointerStart = null, pointerPhase = null, pointerWave = null, lastTick = performance.now(), visualTime = 0, previousHud = 0;
   const recordKey = (difficulty, map) => 'retro-siege.highscore.v1' + (difficulty === 'normal' ? '' : '.' + difficulty) + (map === 'harbor' ? '' : '.' + map);
   let recordDifficulty = game.difficulty, recordMap = game.mapId, highscore = 0;
@@ -27,20 +29,75 @@ function mount() {
     try { highscore = Number(localStorage.getItem(recordKey(recordDifficulty, recordMap))) || 0; } catch { /* private mode */ }
   }
   loadRecord();
+  let mode = 'arcade', attempt = null, resultDisplayed = false;
+  const campaign = mountCampaignUI({doc:document,getStorage:()=>localStorage,
+    confirm:message=>window.confirm(message),initialDifficulty:game.difficulty,onChange:()=>syncHud()});
+  const inHub = () => mode === 'campaign' && !attempt;
+  const terminal = () => mode === 'campaign' && ['won','lost'].includes(game.phase);
+  function returnToHub(preferNext=false) {
+    game.reset(); game.setMission(null);
+    attempt=null; resultDisplayed=false; cursor=null; pointer=null; pointerStart=null;
+    campaign.showHub({preferNext});
+  }
+  function advance() {
+    if (inHub()) {
+      if (!campaign.canStart()) return false;
+      const mission=campaign.mission;
+      if (!game.setMission(mission,campaign.unlocked)) return false;
+      attempt=mission; resultDisplayed=false;
+      campaign.hide();
+    } else if (terminal()) {
+      returnToHub(game.phase === 'won'); return true;
+    }
+    return game.advance();
+  }
+  function restart() {
+    if (mode === 'arcade') game.reset();
+    else if (attempt) {
+      if (!terminal() && !window.confirm('Abandon this mission? Unsaved battle progress will be lost.')) return false;
+      returnToHub(false);
+    }
+    cursor=null; pointer=null; pointerStart=null;
+    return true;
+  }
 
   function setText(el, value) { if (el && el.textContent !== String(value)) el.textContent = String(value); }
   function setDisabled(el, value) { if (el) el.disabled = value; }
   function syncHud() {
+    const hub = inHub(), finished = terminal(), table = hub || finished;
+    if (finished && !resultDisplayed && game.missionResult) {
+      resultDisplayed=true; campaign.finish(game.missionResult);
+    }
     const build = game.phase === 'build' && !game.paused;
-    setText(labels.phase, game.paused ? 'PAUSED' : ({ intro: 'READY', build: 'BUILD', combat: 'DEFEND', lost: 'GAME OVER' })[game.phase]);
+    if (labels.battleStats) labels.battleStats.hidden=table;
+    if (labels.timer) labels.timer.hidden=table;
+    if (labels.bestStat) labels.bestStat.hidden=mode==='campaign';
+    if (labels.mapSetting) labels.mapSetting.hidden=mode==='campaign';
+    if (controls.mode) { controls.mode.disabled=game.phase!=='intro'; controls.mode.value=mode; }
+    if (controls.restart) {
+      controls.restart.hidden=table;
+      setText(controls.restart,mode==='campaign'?'Abandon':'Restart');
+    }
+    if (controls.pause) controls.pause.hidden=table;
+    if (labels.objectiveStatus) {
+      labels.objectiveStatus.hidden=!(attempt && !finished);
+      if (attempt && !finished) {
+        const objective=game.missionObjective();
+        const stage=Math.min(attempt.waveCount,game.missionProgress.wavesCleared+1);
+        setText(labels.objectiveStatus,attempt.name+' · Stage '+stage+'/'+attempt.waveCount+' — '+
+          missionObjectiveLabel(attempt)+' ('+Math.ceil(objective.progress)+'/'+objective.target+
+          (objective.met?' · met':'')+')');
+      }
+    }
+    setText(labels.phase, game.paused ? 'PAUSED' : ({ intro: 'READY', build: 'BUILD', combat: 'DEFEND', lost: 'GAME OVER', won: 'VICTORY' })[game.phase]);
     setText(labels.wallet, game.coins);
     setText(labels.score, game.score);
     setText(labels.fort, Math.ceil(game.fortHp) + '%');
     setText(labels.wave, game.wave);
     const seconds = Math.ceil(game.time);
     setText(labels.timer, Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
-    if (recordDifficulty !== game.difficulty || recordMap !== game.mapId) loadRecord();
-    if (game.score > highscore) {
+    if (mode==='arcade' && (recordDifficulty !== game.difficulty || recordMap !== game.mapId)) loadRecord();
+    if (mode==='arcade' && game.score > highscore) {
       highscore = game.score;
       try { localStorage.setItem(recordKey(recordDifficulty, recordMap), String(highscore)); } catch { /* no storage */ }
     }
@@ -49,7 +106,7 @@ function mount() {
     const coverage = game.weaponCoverage(selected);
     if (labels.target) {
       labels.target.hidden = game.phase !== 'combat';
-      setText(labels.target, !selected ? 'Tap enemy to aim' : typeData[selected.type].label + ' · ' +
+      setText(labels.target, !selected ? 'Tap enemy to aim' : (selected.name || typeData[selected.type].label) + ' · ' +
         Math.max(0, Math.ceil(selected.hp / selected.maxHp * 100)) + '%' +
         (coverage.compatible === 0 ? ' · No weapon' : coverage.inRange === 0 ? ' · Out of range' : ' · Locked'));
     }
@@ -60,15 +117,15 @@ function mount() {
         (threat.bossWindup ? ' · Boss broadside!' : threat.sappers ? ' · Sapper strike!' : threat.boss ? ' · Boss' : threat.transports ? ' · Landing threat' : ''));
     }
     if (controls.map) {
-      controls.map.disabled = game.phase !== 'intro';
-      controls.map.value = game.mapId;
+      controls.map.disabled = game.phase !== 'intro' || mode==='campaign';
+      controls.map.value = game.arcadeMapId;
     }
     if (controls.difficulty) {
       controls.difficulty.disabled = game.phase !== 'intro';
       controls.difficulty.value = game.difficulty;
     }
     if (labels.difficultyPanel) labels.difficultyPanel.hidden = game.phase !== 'intro';
-    if (labels.intelPanel) labels.intelPanel.hidden = !['intro', 'build'].includes(game.phase);
+    if (labels.intelPanel) labels.intelPanel.hidden = table || !['intro', 'build'].includes(game.phase);
     if (labels.intel) {
       const intel = game.waveIntel();
       const lanes = ['North', 'Center', 'South'];
@@ -79,9 +136,9 @@ function mount() {
         '\n' + Object.entries(intel.counts).map(([type, count]) => typeData[type].label + ': ' + count).join(' · ') +
         (beachNames.length ? '\nLanding beaches: ' + beachNames.join(', ') +
           '\nPotential squad: ' + Object.entries(intel.squadCounts).map(([type, count]) => typeData[type].label + ' ×' + count).join(' · ') : '') +
-        (intel.boss ? '\nWARNING: Dreadwake flagship' : ''));
+        (intel.boss ? '\nWARNING: '+(intel.bossName||'Dreadwake')+' flagship' : ''));
     }
-    if (labels.reportPanel) labels.reportPanel.hidden = !game.lastReport || !['build', 'lost'].includes(game.phase);
+    if (labels.reportPanel) labels.reportPanel.hidden = table || !game.lastReport || !['build', 'lost'].includes(game.phase);
     if (labels.report) {
       const report = game.lastReport;
       setText(labels.reportTitle, report ? 'Battle report · Wave ' + report.wave : 'Battle report');
@@ -89,19 +146,29 @@ function mount() {
         '\nShips sunk: ' + report.shipsSunk + ' · Infantry defeated: ' + report.infantryDefeated +
         '\nDamage taken: ' + report.damageTaken + ' HP (fort ' + report.fortDamage + ', defenses ' + report.defenseDamage + ')' +
         '\nGold earned: ' + report.goldEarned + ' · Landings: ' + report.landings +
-        (report.bossSunk ? '\nDreadwake sunk!' : report.bossRetreated ? '\nDreadwake repelled, not sunk.' : ''));
+        (report.bossSunk ? '\n'+(attempt?.bossName||'Dreadwake')+' sunk!' : report.bossRetreated ? '\n'+(attempt?.bossName||'Dreadwake')+' repelled, not sunk.' : ''));
       else setText(labels.report, '');
     }
     const idleHint = game.phase === 'combat'
       ? 'Tap an enemy. Weapons repeat on that target only; towers hit infantry.'
       : game.toolHint();
     const preview = build && cursor ? game.placementResult(Math.floor(cursor.x / CELL), Math.floor(cursor.y / CELL)) : null;
-    setText(labels.hint, game.paused ? 'Game paused.' : preview ? preview.cost + ' gold — ' + preview.reason + '.' :
+    setText(labels.hint, hub ? 'Select a mission and Begin. Earn stars to unlock skills.' : finished ? 'Review mission results and return to the War Table.' : game.paused ? 'Game paused.' : preview ? preview.cost + ' gold — ' + preview.reason + '.' :
       game.messageTime > 0 || ['intro', 'lost'].includes(game.phase) ? game.message : idleHint);
     for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap']) {
       const el = controls[tool];
       if (el) {
-        el.disabled = !build;
+        const available=game.buildAvailability(tool);
+        el.disabled=!build || !available.ok;
+        const limit=el.querySelector?.('[data-limit]');
+        if(limit) {
+          limit.hidden=!attempt || (available.cap==null && available.ok);
+          setText(limit,available.cap!=null?(available.cap===0?'Foundry needed':available.count+'/'+available.cap):available.ok?'':tool==='upgrade'?'Stonecraft needed':tool==='trap'?'Field Traps needed':'Locked');
+        }
+        // Preserve original aria-label while appending actionable limitations.
+        if(!el.dataset.baseLabel)el.dataset.baseLabel=el.getAttribute('aria-label')||tool;
+        el.title=available.reason||'';
+        el.setAttribute('aria-label',el.dataset.baseLabel+(available.reason?' — '+available.reason:''));
         el.classList.toggle('selected', game.tool === tool && build);
         el.setAttribute('aria-pressed', game.tool === tool && build ? 'true' : 'false');
       }
@@ -122,8 +189,8 @@ function mount() {
       controls.rotate.setAttribute('aria-label', turns === 1 ? 'Wall shape is symmetric' : 'Rotate wall — ' + (turns === 4 ? game.turn * 90 + ' degrees' : game.rotation));
     }
     setDisabled(controls.undo, !game.canUndo());
-    setDisabled(controls.ready, game.paused || !['intro', 'build', 'lost'].includes(game.phase));
-    if (controls.ready) setText(controls.ready, game.phase === 'intro' ? 'Begin' : game.phase === 'lost' ? 'Try again' : game.phase === 'build' ? 'Defend' : 'Defending');
+    setDisabled(controls.ready, hub ? !campaign.canStart() : !finished && (game.paused || !['intro','build','lost'].includes(game.phase)));
+    if (controls.ready) setText(controls.ready, finished ? 'War Table' : game.phase === 'intro' ? 'Begin' : game.phase === 'lost' ? 'Try again' : game.phase === 'build' ? 'Defend' : 'Defending');
     setDisabled(controls.pause, !['build', 'combat'].includes(game.phase));
     if (controls.pause) {
       controls.pause.setAttribute('aria-label', game.paused ? 'Resume game' : 'Pause game');
@@ -140,14 +207,24 @@ function mount() {
   }
 
   for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap']) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
-  controls.difficulty?.addEventListener('change', () => { game.setDifficulty(controls.difficulty.value); syncHud(); });
+  controls.difficulty?.addEventListener('change', () => {
+    if(game.setDifficulty(controls.difficulty.value))campaign.setDifficulty(game.difficulty);
+    syncHud();
+  });
+  controls.mode?.addEventListener('change',()=>{
+    if(game.phase !== 'intro')return;
+    mode=controls.mode.value==='campaign'?'campaign':'arcade';
+    if(mode==='campaign') { game.setMission(null); campaign.setDifficulty(game.difficulty); campaign.showHub(); }
+    else { game.setMission(null); campaign.hide(); loadRecord(); }
+    syncHud();
+  });
   controls.map?.addEventListener('change', () => { game.setMap(controls.map.value); syncHud(); });
   controls.piece?.addEventListener('click', () => { game.cyclePiece(); syncHud(); });
   controls.undo?.addEventListener('click', () => { game.undo(); cursor = null; syncHud(); });
   controls.rotate?.addEventListener('click', () => { game.rotate(); syncHud(); });
-  controls.ready?.addEventListener('click', () => { game.advance(); cursor = null; syncHud(); });
+  controls.ready?.addEventListener('click', () => { advance(); cursor = null; syncHud(); });
   controls.pause?.addEventListener('click', () => { game.togglePause(); syncHud(); });
-  controls.restart?.addEventListener('click', () => { game.reset(); cursor = null; syncHud(); });
+  controls.restart?.addEventListener('click', () => { restart(); syncHud(); });
 
   canvas.addEventListener('pointerdown', event => {
     if (pointer !== null) return;
@@ -165,7 +242,7 @@ function mount() {
     if (event.pointerId !== pointer) return;
     const pos = point(event);
     if (!game.paused && pointerPhase === game.phase && pointerWave === game.wave) {
-      if (game.phase === 'intro' || game.phase === 'lost') game.advance();
+      if (game.phase === 'intro' || game.phase === 'lost' || game.phase==='won') advance();
       else if (game.phase === 'build') game.place(Math.floor(pos.x / CELL), Math.floor(pos.y / CELL));
       else if (game.phase === 'combat' && pointerStart && distance(pointerStart, pos) <= 32) game.selectTarget(pos.x, pos.y);
     }
@@ -193,7 +270,7 @@ function mount() {
     else if (event.key.toLowerCase() === 'u') game.undo();
     else if (event.key.toLowerCase() === 'r') game.rotate();
     else if (event.key === 'Escape' || event.key.toLowerCase() === 'p') game.togglePause();
-    else if (event.key === 'Enter' || event.key === ' ') game.advance();
+    else if (event.key === 'Enter' || event.key === ' ') advance();
     else return;
     event.preventDefault();
     syncHud();

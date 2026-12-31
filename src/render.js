@@ -2,7 +2,7 @@
  * Retro Siege — original procedural Canvas renderer.
  * Reads simulation state from model.js without mutating it.
  */
-import { WIDTH, HEIGHT, CELL, FORT, rows, palette, shoreColumn, clamp, typeData, isInfantry, weaponStats, fortCell } from './model.js?v=0.4.0';
+import { WIDTH, HEIGHT, CELL, FORT, rows, palette, shoreColumn, clamp, typeData, isInfantry, weaponStats, fortCell } from './model.js?v=0.5.0';
 function drawText(ctx, text, x, y, size, color, align = 'left', weight = '700') {
   ctx.fillStyle = color;
   ctx.font = weight + ' ' + size + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -25,6 +25,15 @@ const sceneColors = {
   harbor: ['#183c55','#235b73','#398a91','#668657','#526d48','#8ca66a','#c7aa73','#e5cd91'],
   cape: ['#243c50','#34616e','#589598','#897d4e','#685d40','#aaa369','#b79467','#e0bb80'],
   inlet: ['#202f51','#354c70','#437990','#4b776b','#385d59','#77998a','#b2a388','#d4c4a3'],
+  saltreach: ['#21485e','#347c85','#64aaa3','#8c9966','#6b7854','#b4b579','#d4b77b','#e9d4a3'],
+  kelpwatch: ['#132f45','#235b64','#438778','#527963','#3c5d4d','#75977a','#aaa77a','#d0c595'],
+  stormward: ['#28384a','#455366','#7096a0','#6a796b','#4a5a58','#929f86','#a6a18d','#cec9ac'],
+  ironshoal: ['#293c52','#3a626e','#698e91','#807d5c','#5e5c4a','#a29b75','#ad936e','#d6b991'],
+  ashfen: ['#26484c','#3f6c65','#72938b','#6a7551','#4a654d','#858f60','#b5a17a','#d0be95'],
+  blackglass: ['#222e49','#394d60','#657e8a','#857052','#645240','#b19a74','#ae8671','#d5ae89'],
+  froststrand: ['#25394d','#4d7e9d','#86b9c3','#84999b','#5c777b','#b5cbce','#b5c0bb','#dfe5d5'],
+  aurorabay: ['#263453','#426d8c','#68a5aa','#638783','#44686e','#9eaf9b','#b6b5ae','#d8dcd6'],
+  crownwatch: ['#26394f','#43667a','#79a1ac','#858d80','#606c67','#b0b9a3','#b8a99b','#e0cfb2'],
 };
 function healthbar(ctx,x,y,w,ratio,always=false) {
   if ((!always && ratio >= .999) || ratio <= 0) return;
@@ -327,7 +336,7 @@ function paintEnemy(ctx,e,selected,t){
     const r=land?22:e.type==='boss'?65:e.type==='bombard'?49:39;
     ctx.strokeStyle='#ffda7f';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(x,y,r,t*.6,t*.6+Math.PI*2);ctx.stroke();ctx.setLineDash([]);
     for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])line(ctx,'#ffda7f',2.5,x+dx*(r-5),y+dy*(r-5),x+dx*(r+7),y+dy*(r+7));
-    const label=typeData[e.type].label.toUpperCase(),tagWidth=label.length*9+18;
+    const label=(e.name||typeData[e.type].label).toUpperCase(),tagWidth=label.length*9+18;
     const lx=clamp(x,tagWidth/2+2,WIDTH-tagWidth/2-2),ly=clamp(y-r-13,14,HEIGHT-14);
     rect(ctx,'#142b3aef',lx-tagWidth/2,ly-10,tagWidth,20);drawText(ctx,label,lx,ly,13,'#ffda7f','center');
   }
@@ -335,12 +344,12 @@ function paintEnemy(ctx,e,selected,t){
 const renderMemory=new WeakMap();
 function visualEvents(game,t){
   let state=renderMemory.get(game);
-  if(!state){state={phase:game.phase,wave:game.wave,enemies:new Map(),walls:new Map(),wrecks:[],rubble:[],shots:new WeakSet(),fx:new WeakSet(),lastSfx:0};renderMemory.set(game,state);attachSiegeAudio(state);}
+  if(!state){state={phase:game.phase,wave:game.wave,enemies:new Map(),walls:new Map(),wrecks:[],rubble:[],shots:new WeakSet(),fx:new WeakSet(),lastSfx:0};renderMemory.set(game,state);attachSiegeAudio();}
   if(game.phase==='intro'||state.wave!==game.wave){
     state.enemies.clear();state.walls.clear();state.wrecks=[];state.rubble=[];state.shots=new WeakSet();state.fx=new WeakSet();
   }
   const current=new Map(game.enemies.map(e=>[e.id,e]));
-  if(state.phase==='combat'&&(game.phase==='combat'||game.phase==='lost')){
+  if(state.phase==='combat'&&(game.phase==='combat'||game.phase==='lost'||game.phase==='won')){
     for(const [id,e] of state.enemies)if(!current.has(id)&&!isInfantry(e)&&e.defeated&&!e.landed){state.wrecks.push({e:{...e},at:t});playSfx(state,'blast',t);}
     for(const [id,s] of state.walls)if(!game.structures.has(id)&&s.type!=='trap'){state.rubble.push({x:s.x,y:s.y,at:t});playSfx(state,'blast',t);}
   }
@@ -352,9 +361,13 @@ function visualEvents(game,t){
   for(const f of game.effects||[])if(!state.fx.has(f)){state.fx.add(f);playSfx(state,'blast',t);}
   state.phase=game.phase;state.wave=game.wave;return state;
 }
-function attachSiegeAudio(state){
+const siegeAudio={soundOn:false,audio:null,lastSfx:0};
+const audioButtons = new WeakSet();
+function attachSiegeAudio(){
   if(typeof document==='undefined')return;
-  const button=document.getElementById('sound');if(!button)return;
+  const button=document.getElementById('sound');if(!button||audioButtons.has(button))return;
+  audioButtons.add(button);
+  const state=siegeAudio;
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
   if(!Audio){button.disabled=true;return;}
   button.addEventListener('click',()=>{
@@ -366,7 +379,8 @@ function attachSiegeAudio(state){
     const label=button.querySelector('[data-sound-label]');if(label)label.textContent=state.soundOn?'Sound on':'Sound off';
   });
 }
-function playSfx(state,kind,t){
+function playSfx(_state,kind,t){
+  const state=siegeAudio;
   if(!state.soundOn||!state.audio||state.audio.state!=='running')return;
   const a=state.audio,now=a.currentTime;if(kind!=='toggle'&&now-state.lastSfx<.065)return;
   state.lastSfx=now;
@@ -417,20 +431,25 @@ function paintGhost(ctx, game, cursor) {
 }
 
 function paintOverlay(ctx, game) {
-  const type = game.phase === 'intro' ? 'intro' : game.phase === 'lost' ? 'lost' : game.paused ? 'paused' : null;
+  const type = game.phase === 'intro' ? 'intro' : game.phase === 'lost' ? 'lost' : game.phase === 'won' ? 'won' : game.paused ? 'paused' : null;
   if (!type) return;
   rect(ctx, '#102e41c9', 0, 0, WIDTH, HEIGHT);
   rect(ctx, '#152f3e', 130, 136, 700, 264);
   ctx.strokeStyle = palette.gold; ctx.lineWidth = 2; ctx.strokeRect(138, 144, 684, 248);
   if (type === 'intro') {
     drawText(ctx, 'RETRO SIEGE', WIDTH / 2, 194, 42, palette.gold, 'center');
-    drawText(ctx, 'TOTAL SIEGE  •  v0.4', WIDTH / 2, 235, 18, palette.white, 'center');
+    drawText(ctx, 'CONQUEST CAMPAIGN  •  v0.5', WIDTH / 2, 235, 18, palette.white, 'center');
     drawText(ctx, 'Fortify the coast. Aim manually. Repel the fleet.', WIDTH / 2, 276, 16, palette.white, 'center', '400');
     drawText(ctx, 'Choose map and difficulty, then tap Begin.', WIDTH / 2, 338, 19, '#a0d9ca', 'center');
+  } else if (type === 'won') {
+    const result = game.missionResult;
+    drawText(ctx, 'MISSION COMPLETE', WIDTH / 2, 200, 34, palette.gold, 'center');
+    drawText(ctx, '★'.repeat(result?.stars||1) + '☆'.repeat(3-(result?.stars||1)), WIDTH / 2, 257, 39, palette.gold, 'center');
+    drawText(ctx, 'Return to the War Table to plan your next siege.', WIDTH / 2, 338, 18, palette.white, 'center');
   } else if (type === 'lost') {
-    drawText(ctx, 'FORTRESS LOST', WIDTH / 2, 200, 38, palette.red, 'center');
+    drawText(ctx, game.campaignMission && game.fortHp>0 ? 'OBJECTIVE FAILED' : 'FORTRESS LOST', WIDTH / 2, 200, 38, palette.red, 'center');
     drawText(ctx, 'Wave ' + game.wave + '  •  Score ' + game.score.toLocaleString(), WIDTH / 2, 266, 22, palette.white, 'center');
-    drawText(ctx, 'Tap to try again.', WIDTH / 2, 338, 19, palette.gold, 'center');
+    drawText(ctx, game.campaignMission ? 'Return to the War Table to try again.' : 'Tap to try again.', WIDTH / 2, 338, 19, palette.gold, 'center');
   } else {
     drawText(ctx, 'PAUSED', WIDTH / 2, 220, 42, palette.gold, 'center');
     drawText(ctx, 'Press Resume to continue.', WIDTH / 2, 298, 20, palette.white, 'center');
