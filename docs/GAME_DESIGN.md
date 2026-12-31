@@ -187,6 +187,16 @@ Tracked by [#25 — progression](https://github.com/kgrozis/retro-siege/issues/2
 
 Tracked by [#30 — moat terrain and skill unlock](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridge/ally orders](https://github.com/kgrozis/retro-siege/issues/31) and [#32 — enemy crossing specialists](https://github.com/kgrozis/retro-siege/issues/32). This belongs to v0.6 alongside barracks, friendly movement and resources, not v0.5's progression foundation. No moat or friendly troop movement has been implemented yet.
 
+## v0.7 Naval Warfare graphics upgrade (planned)
+
+**Intent:** visibly raise production quality alongside player-controlled ships and naval missions while preserving quick, readable arcade play. The visual target is original 32-bit-inspired pixel art, not exact emulation or reproduction of a commercial game. Major upgrade moved forward from v0.9; Arcade Deluxe retains cinematic, ambient, weather/day-night and audio polish.
+
+- **Terrain/fortress:** varied original biome/tile art, coast and water depth, vegetation, roads, rock formations, docks, intricate masonry, towers, siege defenses, moats and drawbridges; layered lighting/shadows, visible damage progression and true build legality. Do not change collision/grid merely for decoration.
+- **Sprites and motion:** recognizable silhouettes and player/enemy markings, hull details, turning, sail/wake motion, recoil and sinking; troop walk/attack and role-specific action cues, readable siege/boss/damage telegraphs, distinct friendly orders and bridge states. Keep manual target lock and touch hit regions tied to the model rather than animation.
+- **Effects and performance:** capped smoke, projectiles, impacts, sparks and debris; use cached static art and reusable sprites; reduced-effects option and non-color critical cues. Aim for smooth 60 fps on modern devices and stable 30 fps where feasible, measure rather than promise. Compare representative before/after screenshots, frame timings, load/asset budgets and versioned cache performance. Actual device acceptance separate from simulation and browser smoke.
+
+Tracked by [#34 — terrain and fortress art](https://github.com/kgrozis/retro-siege/issues/34), [#35 — ship and troop animation](https://github.com/kgrozis/retro-siege/issues/35), and [#33 — mobile graphics QA](https://github.com/kgrozis/retro-siege/issues/33). Dependencies: completed v0.5 maps, v0.6 fortress/troop and moat systems, and v0.7 naval gameplay. No implementation in v0.4.
+
 ## Longer-term design
 
 | System | Direction |

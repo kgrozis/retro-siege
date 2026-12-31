@@ -76,9 +76,9 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 |---|---|---|---|
 | v0.5 | Conquest Campaign | Campaign + Gameplay | 12 original battlefields across four original kingdoms; objectives, stars, bosses, skill tree and weapon capacity unlocks; reliable save/reload and campaign completion |
 | v0.6 | Living Fortress | Construction + Gameplay | Barracks, resources, Engineering/Logistics, upgrades, moats, drawbridges and friendly sorties; crossing-aware enemy AI and intuitive touch progression |
-| v0.7 | Naval Warfare | Gameplay + Enemy AI | Friendly fleet and orders, original naval missions and balanced land/sea interactions |
+| v0.7 | Naval Warfare | Gameplay + Enemy AI | Friendly fleet and orders, original naval missions and balanced land/sea interactions; major original terrain, sprite and animation upgrade with performance QA |
 | v0.8 | Legendary Commanders | Campaign + Gameplay | Eight original commanders, distinct skill trees and rival generals; survival/sandbox/daily challenges and records |
-| v0.9 | Arcade Deluxe | Graphics + Audio + Platform + QA | Original 32-bit-inspired presentation, weather/day-night, cinematics/audio, tutorial, touch/accessibility and offline testing |
+| v0.9 | Arcade Deluxe | Graphics + Audio + Platform + QA | Final graphic polish, weather/day-night, cinematics/audio, tutorial, touch/accessibility and offline testing |
 | v1.0 | Definitive Release | Chief of Staff + QA | Target 20+ maps, four kingdoms, eight commanders and five modes; complete campaign, reliable saves and stability |
 | v1.1+ | Multiplayer | Platform + Gameplay | Separate backend architecture, security/privacy/fairness/cost review before implementation or release |
 
@@ -95,6 +95,14 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | v0.6 P0 | [#31 — Drawbridges and friendly sorties](https://github.com/kgrozis/retro-siege/issues/31) | Gameplay + Platform | Moats + barracks; raised/lowered state, legal crossing, explicit troop commands. |
 | v0.6 P0 | [#32 — Enemy moat specialists and AI](https://github.com/kgrozis/retro-siege/issues/32) | Enemy AI + QA | Moats/drawbridges; counterplay and bounded pathfinding, interruption and balance tests. |
 | v0.8 P1 | [#29 — Commander specialization trees](https://github.com/kgrozis/retro-siege/issues/29) | Campaign + Gameplay | v0.5 shared tree, v0.6 tech and v0.7 navy; separate XP and explicit loadouts. |
+
+## v0.7 — major graphics upgrade tickets (planned)
+
+| Priority | Issue | Owner | Acceptance |
+|---|---|---|---|
+| P0 | [#34 — Original 32-bit-inspired terrain/fortress overhaul](https://github.com/kgrozis/retro-siege/issues/34) | Graphics + Platform | Original art, consistent map/build geometry, coastal details, fortress and moat/drawbridge states. |
+| P0 | [#35 — Animated player fleets, troops and battle effects](https://github.com/kgrozis/retro-siege/issues/35) | Graphics + Gameplay | Distinct role silhouettes and friendly/hostile markers, ship motion/sinking and troop animation; clear damage, telegraph and target indicators; no model mutation. |
+| P0 | [#33 — Rendering performance and mobile readability QA](https://github.com/kgrozis/retro-siege/issues/33) | Platform + Independent QA | Profile representative encounters, original assets, scaled touch, target hit areas, CSS layout, cache and live Pages. Record device evidence separately. |
 
 ## Issue template
 

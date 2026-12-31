@@ -10,9 +10,9 @@ The product owner approved the milestone sequence through v1.0. Future content c
 | **0.4** | Total Siege — hosted prototype released | Simultaneous coordinated naval groups and multi-beach landings; sappers, heavy infantry, crossbowmen and enemy commanders; squad tactics, operable gates and fortified resistance; three original selectable maps, boss encounter, threat indicators, 16-bit visual overhaul, optional original effects and update recovery | Coordinated pressure with meaningful tactical counterplay; three playable maps and boss; responsive touch and predictable manual targeting; independent QA and verified Pages deployment |
 | 0.5 | Conquest Campaign | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, shared campaign skill trees and weapon/capacity unlocks | Complete campaign progression, persistent skill points, balanced caps/rewards, accessible tree and clear objectives |
 | 0.6 | Living Fortress | Barracks, resources, expanded Engineering/Logistics tech, moats, operable drawbridges, friendly sorties, enemy crossing specialists and fortress upgrades | Strategic economy and skill unlocks, legal routing/placement, bridge state and fair counterplay verified on touch |
-| 0.7 | Naval Warfare | Friendly fleet, ship orders and naval missions | Player order system, friendly/enemy clarity, mission and land-sea interactions verified |
+| 0.7 | Naval Warfare | Friendly fleet, ship orders, naval missions and major original 32-bit-inspired graphics upgrade (terrain, defenses, fleets, infantry and effects) | Player orders, friendly/enemy clarity, balanced missions, visual readability/performance and land-sea interactions verified |
 | 0.8 | Legendary Commanders | Eight original commanders with distinct skill trees and rival generals, survival/sandbox/daily challenge modes, records | Commander abilities balanced, additional mode rules and record persistence verified |
-| 0.9 | Arcade Deluxe | 32-bit-inspired original art, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing | Performance, tutorial, accessible touch controls and real-device/offline checks pass |
+| 0.9 | Arcade Deluxe | Final graphics polish, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing | Performance, tutorial, accessible touch controls and real-device/offline checks pass |
 | 1.0 | Definitive Release | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability | All critical campaign, content, stability, accessibility and release gates pass |
 | 1.1+ | Multiplayer (separate initiative) | Explore online multiplayer via dedicated backend; scope, modes and dates not committed | Backend/security/cost/privacy review, synchronization and fair-play acceptance before release |
 
@@ -33,6 +33,18 @@ Online hosting comes first. Progressive Web App installability is desirable but 
 | v0.8 | P1 | Campaign + Gameplay | [#29 — commander skill trees](https://github.com/kgrozis/retro-siege/issues/29); separate XP and perks using the existing data-driven progression contract. |
 
 V0.5 builds the foundations because campaign stars and saved unlocked defenses are already planned. Moats/drawbridges wait for v0.6 because friendly troop routing, resources and the new terrain/crossing contract belong together. V0.7 fleet systems may reuse the tree architecture; naval-specific perks are a later design decision. These additions are planned, not implemented in v0.4.
+
+## v0.7 Major graphics upgrade (planned)
+
+Advance the original 16-bit-inspired v0.4 look to a richer 32-bit-inspired pixel-art presentation alongside Naval Warfare. Keep the logical battlefield/grid, top-down view, touch targeting and manual combat controls. Major art and motion improvements arrive in v0.7 rather than waiting for v0.9; the later Arcade Deluxe milestone remains final visual polish, weather, day/night, cinematics and audio.
+
+| Priority | Workstream | Owner / acceptance |
+|---|---|---|
+| P0 | [#34 — Original battlefield and fortress art](https://github.com/kgrozis/retro-siege/issues/34) | Graphics + Platform: coherent detailed map tiles, coastal water, buildings, moats/drawbridges, damage stages; legal terrain and all maps preserved. |
+| P0 | [#35 — Fleet, infantry and battle animations](https://github.com/kgrozis/retro-siege/issues/35) | Graphics + Gameplay: distinctive friendly/hostile roles, turn/wake/sink, walk/attack, visual telegraphs and bounded effects; rendering reflects rather than changes simulation. |
+| P0 | [#33 — Mobile performance and readability acceptance](https://github.com/kgrozis/retro-siege/issues/33) | Platform + Independent QA: measured frame/asset budget, landscape/touch and contrast, reduced effects option, cache/build/CI and live Pages validation; real devices separately verified. |
+
+Dependencies: v0.5 campaign map content, v0.6 friendly troops/fortress/moats and v0.7 fleet orders. No engine migration or exact FPS guarantee; prototype and profile before committing art complexity. No current game changes in this planning update.
 
 ## v0.4 Total Siege (shipped)
 

@@ -19,6 +19,11 @@ The product owner positively playtested earlier versions; device and OS were uns
 - v0.8 Legendary Commanders: [#29 — commander-specific specializations](https://github.com/kgrozis/retro-siege/issues/29) builds on stable progression framework. Numeric targets and combat mechanics await implementation/balance.
 - Next: agree on v0.5 campaign content and progression economy; implement mission/save foundation before skill unlocks. No v0.4 gameplay modification or new release claimed.
 
+## Planning session — 2026-12-31: v0.7 graphics upgrade
+
+- Product owner requested a major graphics improvement around v0.7. Coordinating agent created [#34 — original battlefield art](https://github.com/kgrozis/retro-siege/issues/34), [#35 — animated fleets/troops/effects](https://github.com/kgrozis/retro-siege/issues/35) and [#33 — mobile rendering performance and readability QA](https://github.com/kgrozis/retro-siege/issues/33). Scope assigned to Naval Warfare as P0 alongside friendly fleets; 32-bit-inspired original visual style is a target, not a claim about hardware or shipped art.
+- Updated README, roadmap, backlog and design. v0.9 retains final visual polish, weather/day-night, cinematics and audio. No engine or gameplay change, specialist agent run, or new release in this planning pass. v0.4 remains last verified hosted prototype.
+
 ## Current sprint dashboard
 
 | Role | v0.4 assignment | Status / evidence |
