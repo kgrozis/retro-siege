@@ -1,14 +1,54 @@
 # Chief of Staff — Development Status
 
-**Milestone:** v0.4.0 Total Siege.
+**Milestone:** v0.5.0 Conquest Campaign.
 
-**Status:** v0.4 hosted prototype released — independent QA, CI, Pages and live desktop smoke PASS. Physical iOS acceptance remains open.
+**Status:** v0.5 local release candidate PASS — independent integrated tests, balance, map/progression and build checks passed; CI and live Pages/browser remain pending. v0.4 is the last verified hosted prototype. Physical iOS acceptance remains open.
 
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access).
 
 **Last verified deployment:** [LIVE — Retro Siege v0.4](https://kgrozis.github.io/retro-siege/play.html) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52771201941).
 
 The product owner positively playtested earlier versions; device and OS were unspecified. The owner reported seeing v0.2 after the original v0.3 deployment; stale-version recovery is therefore a current release requirement. The v0.4 release preserves v0.3.2 after PR #21 (refinements) and PR #22 (module split); see historical refinement evidence below. Physical iPhone/iPad Safari and installed-PWA update testing remain separate and unverified.
+
+## Current sprint dashboard — v0.5
+
+| Role | Assignment | Status / evidence |
+|---|---|---|
+| Chief of staff / Independent QA | Coordinate #24–26, #28, #36–38; preserve prior roadmap and acceptance, independently test complete integrated candidate | Created [#36](https://github.com/kgrozis/retro-siege/issues/36), [#37](https://github.com/kgrozis/retro-siege/issues/37), [#38](https://github.com/kgrozis/retro-siege/issues/38); independently reviewed model/content, balance and final integrated QA; local PASS |
+| Gameplay + Campaign + Construction | Four kingdoms/12 maps, finite missions, original boss encounters, stars, skill points/purchases/respec, unlock and build caps; Classic Arcade regression | Integrated; 40 model and 4 progression tests pass alongside independent multi-route and geometry replay. Hard variation documented. |
+| Platform + DevOps | Touch mode/map selection, objective/results and skill tree, persistence/error handling, builder capacity feedback, deployment/version cache | Integrated; three scaled DOM/Canvas smoke flows, 8 SW tests and 6 update-client tests pass. Real browser and physical devices pending. |
+| Coordinating agent | Integration, original presentation, release workflow and production verification | Final candidate integrated; CI/Pages and production smoke pending. No hosted release claim. |
+
+### Actual agent sessions — v0.5
+
+- Chief of staff activated to oversee scope, issue tracking, documentation and independently QA.
+- Gameplay specialist activated to own campaign model, content, skill progression and gameplay tests.
+- Platform specialist activated to own touch campaign/progression interface and platform tests.
+- Coordinating agent owns integration/visuals, CI and Pages workflow. Deployment remains pending.
+
+Role files are persistent instructions, not separately running agents. Scope, reproducible local tests, live Pages and physical-device acceptance are distinct. Full v0.6 moats/drawbridges/friendly forces, v0.7 major graphics and v0.8 commander-specific skills remain planned; preserve their prior tickets and design.
+
+## Independent v0.5 candidate QA — local evidence
+
+- **Progression module:** independent rerun of four deterministic pure progression tests passed; 12 mission/map IDs, four kingdoms with three missions each, four named bosses, legal star progression, purchase/refund, ID/point/prerequisite validation and serialization. Canonical save serialization may reorder skill IDs; ownership and best stars remain unchanged. Total possible points 36, total tree cost 37, so respec is intentional.
+- **Map geometry:** 12 distinct shoreline arrays, all 36 beach rows tested, 2,311 legal construction cell checks, and 25,233 sampled landed infantry positions across all maps — all inland. All starter structures on legal terrain. Simulated coordinates, not visual/device QA.
+- **Balance adjustment:** initial 180g flat campaign budget made late missions overly restrictive. Campaign-only starting gold now scales as 180 + 15 × (starting wave − 1) + 15 on flagship missions (180–255). Classic Arcade stays 180g. Base gate/toggle retained; Engineering tier 3 strengthens new gates from 85 to 115 HP.
+- **72 independent full-progression attempts after tuning:** 4 primary skill paths (Gunnery, Siegeworks, Coastal Watch, Engineering) × 3 difficulties × 3 seeds (7, 19, 31) × 2 construction approaches (fill preferred arsenal first vs one of each eligible weapon then fill). All bought primary entry skill first, then other branch entries as affordable and prioritized higher tiers by chosen branch. Scripted explicit taps approximately 0.8–1.2s after target loss, mostly prioritizing landing craft and nearest threats, prioritizing boss with limited time; simulation increments 0.1s. This does not represent human tap accuracy or prove every layout succeeds.
+- **Results:** all 72 survived the first kingdom's flagship mission. Easy 24/24 completed all 12 missions. Normal 21/24 fully completed (Gunnery, Coastal Watch, Engineering 6/6 each; Siegeworks 3/6; remaining progressed to mission 9 or finale). Hard 7/24 fully completed (preferred-cap Gunnery 3/3; mixed Gunnery and Engineering 2/3 each); other Hard runs reached mission 9 or later. Hard has real late-stage challenge, especially tower/mortar-heavy investments.
+- **Respec recovery:** all six failed Hard mixed Siegeworks/Coastal Watch attempts against Blackglass (#9, seeds 7/19/31) retried with only their earned points redistributed to Gunnery tier 3, Siegeworks tier 2, Coastal Watch tier 1, Engineering tier 3. All six sank the boss and survived with 63–70 fort HP, same seeds and cadence. An additional 12 Hard attempts with a more aggressive target-switch strategy and changed tower positions did not finish; focus and layout matter. No observed permanent progression softlock; balance does not promise success for arbitrary builds.
+- **Idle control:** 108 direct mission simulations (12 missions × 3 difficulties × 3 seeds, no build or targeting) yielded zero friendly shots, zero ships/infantry kills and two legitimate timed survival wins with one star. Identical-rating replay cannot farm points.
+- **Persistence scope:** local-only per browser/device and difficulty; no multi-tab sync, so use one active campaign tab per difficulty (concurrent writes can overwrite newer progression). No live board persistence, no cloud save. Actual physical iOS and installed-PWA acceptance are pending.
+- **Integrity:** each tested battle's initial fleet intel matched scheduled units; actual gold and damage category totals matched reports; ordinary manual projectile launches were bound to lock. Stars matched the objective and final HP rule, best-star replay idempotent, point balance changed only by star improvement, serialization preserved owned skills and best stars, terminal mission result did not change after further update. Final integrated checks below.
+
+### Final integrated verification — local PASS
+
+- Independently reran `npm test`: **58/58 Node tests** (40 model, 4 campaign/progression, 8 service-worker, 6 platform-update), static HUD/campaign/versioned asset and module contracts, all 17 normalized miniature rotations, and the three scaled DOM/Canvas smoke flows. `npm run build`, identical built `index.html` / `play.html`, and `git diff --check` passed.
+- Existing Arcade touch construction, target-only shots/no auto-switch, wave reports, pause/visibility/restart and v0.4 gate/undo/map/difficulty/record/audio/hotkey/hover/cancellation regressions pass.
+- Campaign scaled UI smoke exercises entering mode and gating missions, manual aiming, starter cannon cap 2/2 and upgraded 2/3, visible lock/skill hints, terminal rewards/idempotence, purchase/respec confirmation and cancellation, save hydration and difficulty isolation, abandonment/loss no mutation and Arcade restoration. Star criteria visible in War Table. No real human touch implied; terminal states are exercised by simulated integration, while seeded model replays complete actual finite missions.
+- Original map geometry and named flagship encounters reuse the established original flagship telegraph/combat family; distinct names, locations, waves and enemy mix, not a claim of four entirely different boss physics. Art remains the original 16-bit-inspired procedural style, with major graphics overhaul reserved for v0.7.
+- Service-worker shell and module versions 0.5.0, precaching both campaign modules, malformed/stale/mixed recovery rejection, waiting activation and safe campaign victory update boundary pass simulated tests. Local browser could not be launched: Chromium wrapper and Playwright package exist, but underlying binary is absent. CSS/source and scaled touch checks do not establish actual viewport legibility or installed iOS PWA behavior.
+
+**Independent local disposition: PASS.** No unresolved P0 implementation blocker found. Recommend candidate PR/hosted release after CI, production deployment and representative real browser smoke are independently evidenced. Device testing remains open.
 
 ## Planning session — 2026-12-31: skill trees and moat defenses
 
@@ -24,7 +64,7 @@ The product owner positively playtested earlier versions; device and OS were uns
 - Product owner requested a major graphics improvement around v0.7. Coordinating agent created [#34 — original battlefield art](https://github.com/kgrozis/retro-siege/issues/34), [#35 — animated fleets/troops/effects](https://github.com/kgrozis/retro-siege/issues/35) and [#33 — mobile rendering performance and readability QA](https://github.com/kgrozis/retro-siege/issues/33). Scope assigned to Naval Warfare as P0 alongside friendly fleets; 32-bit-inspired original visual style is a target, not a claim about hardware or shipped art.
 - Updated README, roadmap, backlog and design. v0.9 retains final visual polish, weather/day-night, cinematics and audio. No engine or gameplay change, specialist agent run, or new release in this planning pass. v0.4 remains last verified hosted prototype.
 
-## Current sprint dashboard
+## Historical v0.4 sprint dashboard
 
 | Role | v0.4 assignment | Status / evidence |
 |---|---|---|

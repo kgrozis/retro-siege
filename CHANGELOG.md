@@ -2,6 +2,16 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
+## Unreleased — v0.5.0 Conquest Campaign
+
+**Local release candidate PASS:** 58/58 Node tests, static/scaled input, independent seeded campaign and geometry QA, production build and identical play/index shells passed. CI and live Pages verification pending. Actual browser/device acceptance remains unverified.
+
+- Four fictional kingdoms and twelve original battlefields (three returning, nine new); finite missions with objectives, four named flagship encounters, up to three stars and unlocks.
+- Separate Classic Arcade mode retains the v0.4 unrestricted construction and manually selected weapon targets.
+- Four campaign branches (Gunnery, Siegeworks, Coastal Watch, Engineering); new/improved stars grant points; persistent unlocks and construction capacities, intentional purchases and confirmed respec.
+- Touch-first War Table, mission/result navigation and local progression save/reload per difficulty; corruption and unavailable-storage handling. No active-battle resume or cloud/multi-tab synchronization.
+- Campaign-only scaled starting gold; ordinary gate at 85 HP, reinforced gate at 115 HP, repair skill; independent campaign path/difficulty balance and Classic Arcade regression. Update/cache version contracts and safe activation at campaign victory verified in simulation.
+
 ## v0.4.0 — Total Siege (hosted prototype)
 
 **Released to [GitHub Pages](https://kgrozis.github.io/retro-siege/play.html); [PR #23](https://github.com/kgrozis/retro-siege/pull/23), [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989) and [deployment](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) passed. 46/46 automated tests, independent deterministic model QA, production build and live desktop smoke passed. Physical iOS and installed-PWA acceptance remain open.**

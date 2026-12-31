@@ -17,6 +17,20 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | P1 | Validate PWA behavior | Platform & QA | Home screen icon launches; versioned cache updates correctly; offline behavior and limitations documented; iOS physical evidence |
 | P2 | Original audio feedback | Audio & Cinematics | Original effects for build, shot and hit; mute and user-gesture audio; no critical sound-only cues |
 
+## v0.5 — Conquest Campaign: current full sprint
+
+Campaign foundation issues supplement, not replace, the existing skill-tree issues #24–26 and #28. P0 gates remain open until independent verification and publication.
+
+| Priority | Issue | Owner | Acceptance |
+|---|---|---|---|
+| P0 | [#36 — Four kingdoms / twelve battlefields](https://github.com/kgrozis/retro-siege/issues/36) | Campaign + Gameplay + Graphics | Four original kingdom identities, 3 distinct playable maps each; stable mission/map IDs, legal land, build, beach/squad geometry and original terrain presentation; independent map validation. |
+| P0 | [#37 — Finite mission objectives, bosses, stars](https://github.com/kgrozis/retro-siege/issues/37) | Gameplay + Campaign | Explicit objectives, finite success/failure; kingdom-specific encounter and clear boss counterplay, monotonic best stars, unlock progression, correct no post-outcome rewards and repeatable missions. |
+| P0 | [#38 — Campaign selection/save/resume](https://github.com/kgrozis/retro-siege/issues/38) | Platform + Campaign | Separate Arcade/Campaign, 12 visible mission entries grouped by kingdom, unlock/replay, intentionally launch/leave; complete local progression survives reload, safe storage errors and no reward for unfinished battle; touch and update recovery. |
+| P0 | [#24 — Arsenal and escalating build limits](https://github.com/kgrozis/retro-siege/issues/24) | Construction + Gameplay | Starter tools, caps and prerequisites derived from skill nodes, cap accounting for live defenses, destruction and undo, locked tool feedback, Classic Arcade unrestricted. |
+| P0 | [#25 — Persistent skill points/tree](https://github.com/kgrozis/retro-siege/issues/25) | Campaign + Gameplay | Best-star improvement grants points once, prerequisites/affordability/invalid ID checks, local save and confirmed between-mission respec. |
+| P0 | [#26 — Touch-first skill tree](https://github.com/kgrozis/retro-siege/issues/26) | Platform | Four branches, states, exact costs/effects/requirements, points and purchase/respec confirmation; builder capacity/lock display and mission outcome. |
+| P0 | [#28 — Independent balance and release QA](https://github.com/kgrozis/retro-siege/issues/28) | Independent QA | Multiple skill routes/difficulties/seeds, no softlocks, boss progression, all maps, persistence and previous Arcade regression; automated tests, static build, CI, live Pages/browser and separate physical iOS evidence. |
+
 ## v0.4 — Total Siege: shipped full sprint
 
 P0 work items are dependencies of the hosted release gate. Healthy opening-wave balance, actual concurrent threats and manual targeting are critical, not optional embellishments.
@@ -135,3 +149,6 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | [#18 — Original art and audio](https://github.com/kgrozis/retro-siege/issues/18) | v0.4 P0 |
 | [#19 — Fleet groups and enemy squads](https://github.com/kgrozis/retro-siege/issues/19) | v0.4 P0 |
 | [#20 — Gates, maps and boss](https://github.com/kgrozis/retro-siege/issues/20) | v0.4 P0 |
+| [#36 — Four kingdoms / twelve battlefields](https://github.com/kgrozis/retro-siege/issues/36) | v0.5 P0 |
+| [#37 — Finite missions, bosses and stars](https://github.com/kgrozis/retro-siege/issues/37) | v0.5 P0 |
+| [#38 — Campaign map and local save/resume](https://github.com/kgrozis/retro-siege/issues/38) | v0.5 P0 |

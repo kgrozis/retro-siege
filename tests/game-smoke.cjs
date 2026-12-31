@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const campaignSource = fs.readFileSync(path.join(__dirname, '../src/campaign.js'), 'utf8');
+const campaignUISource = fs.readFileSync(path.join(__dirname, '../src/campaign-ui.js'), 'utf8');
 const modelSource = fs.readFileSync(path.join(__dirname, '../src/model.js'), 'utf8');
 const renderSource = fs.readFileSync(path.join(__dirname, '../src/render.js'), 'utf8');
 const gameSource = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
@@ -48,9 +50,11 @@ function el(id) { if(!elements.has(id)) elements.set(id,makeElement(id));return 
 const win=makeElement('window'), doc=makeElement('document');
 Object.assign(doc,{
   getElementById:el, querySelector:s=>el(s.replace(/^#/,'')), querySelectorAll:()=>[],
-  createElement:t=>makeElement(t), body:el('body'),documentElement:el('html'), visibilityState:'visible',hidden:false,readyState:'complete'
+  createElement:t=>{const e=makeElement(t);let elementId='';e.tagName=t.toUpperCase();
+    Object.defineProperty(e,'id',{get:()=>elementId,set:value=>{elementId=value;elements.set(value,e);}});return e;}, body:el('body'),documentElement:el('html'), visibilityState:'visible',hidden:false,readyState:'complete'
 });
 let now=0, id=0, scheduled=new Map(); const storage=new Map();
+let confirmDecision=true, confirmMessages=[];
 let audioConstructed=0,audioResumed=0,audioStarted=0;
 class FakeAudio {
   constructor(){audioConstructed++;this.currentTime=0;this.sampleRate=22050;this.destination={};this.state='suspended';}
@@ -62,7 +66,7 @@ class FakeAudio {
   createBiquadFilter(){return {frequency:{value:0,setValueAtTime(){}},Q:{value:0},connect(){},disconnect(){}};}
 }
 const sandbox={
-  console, document:doc, navigator:{maxTouchPoints:1}, performance:{now:()=>now},
+  console, document:doc, confirm:message=>{confirmMessages.push(message);return confirmDecision;}, navigator:{maxTouchPoints:1}, performance:{now:()=>now},
   localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},
   sessionStorage:{getItem:()=>null,setItem(){}}, devicePixelRatio:2, innerWidth:960,innerHeight:540,
   matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){}}),
@@ -75,6 +79,9 @@ const sandbox={
 sandbox.window=sandbox; sandbox.self=sandbox; sandbox.globalThis=sandbox;
 vm.createContext(sandbox);
 const stripModule = code => code.replace(/^import\s+[\s\S]*?;\s*$/gm, '').replace(/^export\s+\{[^}]*\}\s+from\s+['"][^'"]+['"];?\s*$/gm,'').replace(/^export /gm, '');
+const progressionExports='CLASSIC_MAP_IDS,CAMPAIGN_MAPS,KINGDOMS,MISSIONS,SKILLS,BASE_UNLOCKS,createProfile,availablePoints,missionUnlocked,skillAvailability,buySkill,resetSkills,unlockSnapshot,recordMissionResult,parseProfile,serializeProfile,missionObjectiveLabel';
+vm.runInContext('const {'+progressionExports+'}=(()=>{\n'+stripModule(campaignSource)+'\nreturn {'+progressionExports+'};})();',sandbox,{filename:'src/campaign.js'});
+vm.runInContext('const {mountCampaignUI}=(()=>{\n'+stripModule(campaignUISource)+'\nreturn {mountCampaignUI};})();',sandbox,{filename:'src/campaign-ui.js'});
 vm.runInContext(stripModule(modelSource), sandbox, { filename: 'src/model.js' });
 vm.runInContext(stripModule(renderSource), sandbox, { filename: 'src/render.js' });
 vm.runInContext(stripModule(gameSource), sandbox, { filename: 'src/game.js' });
@@ -378,3 +385,94 @@ for(const [map,label] of [['cape','Cinder Cape'],['inlet','Moonbreak Inlet']]){
 el('map').value='harbor';el('map').dispatchEvent({type:'change'});tick(.2);
 assert.equal(hud().highscore,'420','Switching back restores Harbor Watch highscore.');
 console.log('✓ v0.4 scaled touch wall and construction regressions, gate toggle/undo, map and difficulty selection/score isolation, threat indicator, audio opt-in/mute, hover, hotkeys 5-9, cancellation, and combat lockout verified');
+
+// v0.5 campaign DOM: enter war table, pick first mission, earn stars,
+// save only terminal successes, confirm purchases/respec, and isolate difficulty.
+assert.equal(el('mode').value,'arcade','Classic Arcade remains the default');
+assert.equal(el('campaignHub').hidden,true);
+el('mode').value='campaign';el('mode').dispatchEvent({type:'change'});
+assert.equal(el('campaignHub').hidden,false);
+assert.equal(el('canvasViewport').hidden,true);
+assert.equal(el('mapSetting').hidden,true);
+assert.equal(el('mission-beacon').disabled,false);
+assert.equal(el('mission-cinder').disabled,true);
+assert.match(el('campaignProgress').textContent,/0\/12 missions/);
+el('skillsTab').click();assert.equal(el('campaignSkillView').hidden,false);
+assert.equal(el('skill-gunnery-1').disabled,true);
+el('missionsTab').click();
+el('ready').click();
+assert.equal(hud().phase,'BUILD');
+assert.equal(el('campaignHub').hidden,true);
+assert.equal(el('objectiveStatus').hidden,false);
+assert.match(el('objectiveStatus').textContent,/Stage 1\/1/);
+assert.equal(liveGame.campaignMission.id,'beacon');
+assert.equal(el('cannon').disabled,true,'Starter cannons count against base limit');
+assert.equal(el('cannon').querySelector('[data-limit]').textContent,'2/2');
+assert.equal(el('mortar').disabled,true,'Mortars are skill-locked');
+assert.equal(el('trap').disabled,true);
+assert.equal(el('upgrade').disabled,true);
+assert.equal(el('tower').disabled,false);
+assert.equal(el('mode').disabled,true);
+assert.equal(storage.has('retro-siege.campaign.v1.normal'),false,'Starting mission does not save battle');
+el('ready').click();tick(2);
+assert.equal(liveGame.target,null,'Campaign weapons do not acquire targets automatically');
+const campaignEnemy=liveGame.enemies.find(e=>e.x>0&&e.x<960&&e.hp>0);
+if(campaignEnemy){point(campaignEnemy.x,campaignEnemy.y);assert.equal(liveGame.target,campaignEnemy.id);}
+liveGame.missionProgress.shipsSunk=3;liveGame.missionProgress.wavesCleared=1;
+liveGame.score=9999;liveGame.finishMission(true,'Mission won.');tick(.2);
+assert.equal(hud().phase,'VICTORY');
+assert.equal(el('campaignResult').hidden,false);
+assert.equal(el('missionResultStars').textContent,'★★★');
+assert.match(el('missionResultReward').textContent,/\+3 skill points/);
+assert.equal(storage.get('retro-siege.highscore.v1'),'420','Campaign must not change Arcade records');
+const campaignKey='retro-siege.campaign.v1.normal';
+const firstSave=JSON.parse(storage.get(campaignKey));
+assert.equal(firstSave.stars.beacon,3);
+tick(.5);assert.equal(storage.get(campaignKey),JSON.stringify(firstSave),'Terminal HUD is idempotent');
+el('ready').click();
+assert.equal(hud().phase,'READY');
+assert.equal(el('mission-cinder').disabled,false,'Next mission unlocks');
+assert.match(el('missionName').textContent,/Cinder Crossing/);
+assert.equal(el('mission-moonbreak').disabled,true);
+el('skillsTab').click();
+assert.equal(el('skill-gunnery-1').disabled,false);
+assert.equal(el('skill-gunnery-2').disabled,true,'Prerequisite enforced');
+confirmDecision=false;el('skill-gunnery-1').click();
+assert.deepEqual(JSON.parse(storage.get(campaignKey)).skills,[],'Cancelled purchase spends nothing');
+confirmDecision=true;el('skill-gunnery-1').click();
+assert.deepEqual(JSON.parse(storage.get(campaignKey)).skills,['gunnery-1']);
+assert.match(el('skillPoints').textContent,/2 available/);
+assert.equal(el('skill-gunnery-2').disabled,true,'Insufficient points enforced');
+confirmDecision=false;el('respec').click();assert.deepEqual(JSON.parse(storage.get(campaignKey)).skills,['gunnery-1']);
+confirmDecision=true;el('respec').click();assert.deepEqual(JSON.parse(storage.get(campaignKey)).skills,[]);
+assert.equal(JSON.parse(storage.get(campaignKey)).stars.beacon,3,'Respec preserves mission progression');
+el('skill-gunnery-1').click();
+el('missionsTab').click();el('ready').click();
+assert.equal(liveGame.campaignMission.id,'cinder');
+assert.equal(el('cannon').disabled,false,'Purchased cap increases next mission');
+assert.equal(el('cannon').querySelector('[data-limit]').textContent,'2/3');
+confirmDecision=false;el('restart').click();assert.equal(hud().phase,'BUILD','Cancelled abandon retains battle');
+confirmDecision=true;el('restart').click();assert.equal(hud().phase,'READY');
+assert.equal(JSON.parse(storage.get(campaignKey)).stars.cinder,undefined,'Abandon never saves progress');
+el('ready').click();liveGame.finishMission(false,'Fort fell.');tick(.2);
+assert.equal(hud().phase,'GAME OVER');assert.equal(el('campaignResult').hidden,false);
+assert.equal(el('missionResultStars').textContent,'☆☆☆');
+assert.equal(JSON.parse(storage.get(campaignKey)).stars.cinder,undefined,'Loss never saves progress');
+el('ready').click();el('difficulty').value='hard';el('difficulty').dispatchEvent({type:'change'});
+assert.match(el('campaignProgress').textContent,/0\/12 missions/);
+assert.equal(el('mission-cinder').disabled,true);
+assert.equal(storage.has('retro-siege.campaign.v1.hard'),false);
+el('difficulty').value='normal';el('difficulty').dispatchEvent({type:'change'});
+assert.match(el('campaignProgress').textContent,/1\/12 missions/);
+assert.match(el('campaignPoints').textContent,/2 skill points/);
+// Recreate only the war-table UI from persisted storage to verify reload hydration.
+const reloaded = vm.runInContext(`mountCampaignUI({doc:document,getStorage:()=>localStorage,confirm:()=>true,initialDifficulty:'normal'})`,sandbox);
+reloaded.showHub({preferNext:true});
+assert.equal(reloaded.profile.stars.beacon,3);
+assert.equal(reloaded.unlocked.cannon,3);
+assert.equal(reloaded.mission.id,'cinder');
+el('mode').value='arcade';el('mode').dispatchEvent({type:'change'});
+assert.equal(el('campaignHub').hidden,true);
+assert.equal(liveGame.campaignMission,null);
+assert.equal(hud().highscore,'420');
+console.log('✓ Campaign mode, mission gating, manual aim, cap feedback, terminal reward, purchase/respec confirms, save reload, loss/abandon and difficulty isolation verified');

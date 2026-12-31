@@ -49,7 +49,7 @@ export function wireUpdates({ serviceWorker: sw, doc, host, pageLocation }) {
   }
   function canDiscardRun() {
     const phase = doc.getElementById('phase')?.textContent?.trim();
-    if (phase === 'READY' || phase === 'GAME OVER') return true;
+    if (phase === 'READY' || phase === 'GAME OVER' || phase === 'VICTORY') return true;
     return host.confirm('Updating restarts your current siege. Finish later, or update and start over now?');
   }
   function workerRelease(worker) {

@@ -23,7 +23,7 @@ function worker(workerVersion=release){
     }
   });
 }
-function harness({waiting=null,controller=worker('0.3.2'),phase='READY',offline=false}={}){
+function harness({waiting=null,controller=worker('0.4.0'),phase='READY',offline=false}={}){
   const classes=new Set(),nodes=new Map();
   for(const id of ['updateBanner','updateStatus','applyUpdate','dismissUpdate','phase']){
     nodes.set(id,target({textContent:id==='phase'?phase:'',hidden:id==='updateBanner',disabled:false}));
@@ -123,4 +123,16 @@ test('ordinary first cache install and offline update check do not interrupt or 
   await h.sw.emit('controllerchange');
   assert.equal(h.nodes.get('updateBanner').hidden,true);
   assert.equal(h.reloads(),0);
+});
+
+test('campaign victory is a safe boundary to activate a waiting worker',async()=>{
+  const waiting=worker(),h=harness({waiting,phase:'VICTORY'});
+  await h.manager.ready;
+  await h.nodes.get('applyUpdate').emit('click');
+  assert.equal(h.confirmCalls(),0);
+  assert.ok(waiting.messages.includes('ACTIVATE_UPDATE'));
+  assert.equal(h.reloads(),0);
+  h.sw.controller=waiting;h.registration.waiting=null;
+  await h.sw.emit('controllerchange');
+  assert.equal(h.reloads(),1);
 });
