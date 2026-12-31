@@ -106,12 +106,16 @@ Owner-approved milestone sequence; future feature/content targets are plans, not
 |---|---|---|
 | 0.1–0.3 | Arcade Foundations → Land Invasion → Art of Defense | Playable prototype, mixed fleet and infantry, manual targeting and tactical construction; hosted baseline. |
 | 0.4 | **Total Siege — released** | Coordinated fleets, multi-beach invasions, specialist squads, gates, three maps, flagship boss, original 16-bit visuals, optional sound effects and update recovery. |
-| 0.5 | **Conquest Campaign** | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, unlocks. |
-| 0.6 | **Living Fortress** | Barracks, resources, technology and fortress upgrades. |
+| 0.5 | **Conquest Campaign** | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, campaign skill trees and weapon/capacity unlocks. |
+| 0.6 | **Living Fortress** | Barracks, resources, engineering/logistics skills, fortress upgrades, buildable moats, operable drawbridges, friendly sorties and enemy crossing specialists. |
 | 0.7 | **Naval Warfare** | Friendly fleet, ship orders and naval missions. |
-| 0.8 | **Legendary Commanders** | Eight original commanders and skills, rival generals, survival/sandbox/daily challenge modes, records. |
+| 0.8 | **Legendary Commanders** | Eight original commanders and commander-specific skill trees, rival generals, survival/sandbox/daily challenge modes, records. |
 | 0.9 | **Arcade Deluxe** | 32-bit-inspired original art, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing. |
 | 1.0 | **Definitive Release** | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability. |
 | 1.1+ | **Multiplayer (separate initiative)** | Explore online multiplayer via dedicated backend; scope, modes and dates not committed. |
+
+### Progression and moat defense
+
+Campaign introduces star-earned skill points and four shared branches in v0.5 (Gunnery, Siegeworks, Coastal Watch and Engineering). Proposed capacity unlocks: cannon 2 → 3 → 4 → 6; mortar locked → 1 → 2 → 3; archer tower 1 → 2 → 3 → 5. Classic Arcade retains the v0.4 unrestricted construction rules and explicit player targeting. In v0.6 Engineering expands into moats, drawbridges, friendly troop sorties, and enemy crossing specialists; commander-specific trees arrive in v0.8. Values are balance targets, not guarantees. See [planned skill tree and moat design](docs/GAME_DESIGN.md#v05-campaign-skill-trees-planned), [backlog](docs/BACKLOG.md), and [#25 — progression](https://github.com/kgrozis/retro-siege/issues/25), [#24 — arsenal](https://github.com/kgrozis/retro-siege/issues/24), [#30 — moats](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridges](https://github.com/kgrozis/retro-siege/issues/31), [#32 — crossing specialists](https://github.com/kgrozis/retro-siege/issues/32).
 
 All releases retain touch-first iOS Safari and GitHub Pages hosting. See the [roadmap](docs/ROADMAP.md) for acceptance gates and the [release checklist](docs/RELEASE_CHECKLIST.md) for verified results. Real-time multiplayer is distinct from the current online-hosted single-player game.

@@ -17,7 +17,7 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | P1 | Validate PWA behavior | Platform & QA | Home screen icon launches; versioned cache updates correctly; offline behavior and limitations documented; iOS physical evidence |
 | P2 | Original audio feedback | Audio & Cinematics | Original effects for build, shot and hit; mute and user-gesture audio; no critical sound-only cues |
 
-## v0.4 — Total Siege: current full sprint
+## v0.4 — Total Siege: shipped full sprint
 
 P0 work items are dependencies of the hosted release gate. Healthy opening-wave balance, actual concurrent threats and manual targeting are critical, not optional embellishments.
 
@@ -74,13 +74,27 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 
 | Milestone | Proposed epic | Owner | Acceptance |
 |---|---|---|---|
-| v0.5 | Conquest Campaign | Campaign + Gameplay | 12 original battlefields across four original kingdoms; objectives, stars, bosses and unlocks; reliable save/reload and campaign completion |
-| v0.6 | Living Fortress | Construction + Gameplay | Barracks, resources, technology and upgrades; intuitive touch economy and progression |
+| v0.5 | Conquest Campaign | Campaign + Gameplay | 12 original battlefields across four original kingdoms; objectives, stars, bosses, skill tree and weapon capacity unlocks; reliable save/reload and campaign completion |
+| v0.6 | Living Fortress | Construction + Gameplay | Barracks, resources, Engineering/Logistics, upgrades, moats, drawbridges and friendly sorties; crossing-aware enemy AI and intuitive touch progression |
 | v0.7 | Naval Warfare | Gameplay + Enemy AI | Friendly fleet and orders, original naval missions and balanced land/sea interactions |
-| v0.8 | Legendary Commanders | Campaign + Gameplay | Eight original commanders, skills and rival generals; survival/sandbox/daily challenges and records |
+| v0.8 | Legendary Commanders | Campaign + Gameplay | Eight original commanders, distinct skill trees and rival generals; survival/sandbox/daily challenges and records |
 | v0.9 | Arcade Deluxe | Graphics + Audio + Platform + QA | Original 32-bit-inspired presentation, weather/day-night, cinematics/audio, tutorial, touch/accessibility and offline testing |
 | v1.0 | Definitive Release | Chief of Staff + QA | Target 20+ maps, four kingdoms, eight commanders and five modes; complete campaign, reliable saves and stability |
 | v1.1+ | Multiplayer | Platform + Gameplay | Separate backend architecture, security/privacy/fairness/cost review before implementation or release |
+
+## v0.5 and later — progression and moat defense tickets (open)
+
+| Release / priority | Issue | Owner | Dependency / acceptance |
+|---|---|---|---|
+| v0.5 P0 | [#25 — Campaign skill points and persistent unlock tree](https://github.com/kgrozis/retro-siege/issues/25) | Campaign + Gameplay | Mission/star/save model first; valid prerequisites, stable IDs and idempotent rewards. |
+| v0.5 P0 | [#24 — Arsenal unlocks and capacity](https://github.com/kgrozis/retro-siege/issues/24) | Construction + Gameplay | Progression contract; existing starters count, destroyed slots reopen, undo atomic, classic unchanged. |
+| v0.5 P0 | [#26 — Touch skill tree and unlock feedback](https://github.com/kgrozis/retro-siege/issues/26) | Platform + Graphics | Progression and caps; purchase/respec, role capacity and locked prerequisites visible. |
+| v0.5 P0 | [#28 — Progression/balance QA](https://github.com/kgrozis/retro-siege/issues/28) | Independent QA | All above; different routes remain viable, save/restore and manual-target regression. |
+| v0.6 P1 | [#27 — Engineering and Logistics expansion](https://github.com/kgrozis/retro-siege/issues/27) | Construction + Gameplay | v0.5 tree + resources/barracks; migrate saves and balance upgrades. |
+| v0.6 P0 | [#30 — Buildable moats](https://github.com/kgrozis/retro-siege/issues/30) | Construction + Gameplay | Engineering unlock; original terrain tiles, cost/undo, legal deployment and routes. |
+| v0.6 P0 | [#31 — Drawbridges and friendly sorties](https://github.com/kgrozis/retro-siege/issues/31) | Gameplay + Platform | Moats + barracks; raised/lowered state, legal crossing, explicit troop commands. |
+| v0.6 P0 | [#32 — Enemy moat specialists and AI](https://github.com/kgrozis/retro-siege/issues/32) | Enemy AI + QA | Moats/drawbridges; counterplay and bounded pathfinding, interruption and balance tests. |
+| v0.8 P1 | [#29 — Commander specialization trees](https://github.com/kgrozis/retro-siege/issues/29) | Campaign + Gameplay | v0.5 shared tree, v0.6 tech and v0.7 navy; separate XP and explicit loadouts. |
 
 ## Issue template
 

@@ -10,6 +10,15 @@
 
 The product owner positively playtested earlier versions; device and OS were unspecified. The owner reported seeing v0.2 after the original v0.3 deployment; stale-version recovery is therefore a current release requirement. The v0.4 release preserves v0.3.2 after PR #21 (refinements) and PR #22 (module split); see historical refinement evidence below. Physical iPhone/iPad Safari and installed-PWA update testing remain separate and unverified.
 
+## Planning session — 2026-12-31: skill trees and moat defenses
+
+- Product owner requested skill-based element unlocks and increased cannon, mortar and tower capacity, plus buildable moats, enemy crossing specialists and drawbridges for friendly troops.
+- Coordinating agent scoped work and created nine planning tickets; no implementation or specialist agent sessions in this planning pass. v0.4 remains the last verified playable release.
+- v0.5 Conquest Campaign: [#25 — progression core](https://github.com/kgrozis/retro-siege/issues/25), [#24 — arsenal caps/unlocks](https://github.com/kgrozis/retro-siege/issues/24), [#26 — touch tree](https://github.com/kgrozis/retro-siege/issues/26), [#28 — balance and QA](https://github.com/kgrozis/retro-siege/issues/28). Proposed skill-point rewards per improved star, campaign persistence and controlled respec; Classic Arcade retains current unrestricted construction and manual targeting.
+- v0.6 Living Fortress: [#27 — Engineering/Logistics expansion](https://github.com/kgrozis/retro-siege/issues/27), [#30 — moats](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridges + friendly sorties](https://github.com/kgrozis/retro-siege/issues/31), [#32 — moat-aware specialist AI](https://github.com/kgrozis/retro-siege/issues/32). Dependencies: friendly soldiers, terrain/route state, campaign tree and resource system.
+- v0.8 Legendary Commanders: [#29 — commander-specific specializations](https://github.com/kgrozis/retro-siege/issues/29) builds on stable progression framework. Numeric targets and combat mechanics await implementation/balance.
+- Next: agree on v0.5 campaign content and progression economy; implement mission/save foundation before skill unlocks. No v0.4 gameplay modification or new release claimed.
+
 ## Current sprint dashboard
 
 | Role | v0.4 assignment | Status / evidence |

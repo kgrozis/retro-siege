@@ -161,6 +161,32 @@ Detect available release updates and recover stale cached clients into the corre
 
 The locally verified model includes weighted inland route selection, group-lane separation, squads of raiders/archers in wave 2, shield guards from wave 3, sappers/crossbows from wave 4, commanders from wave 5, and boss from wave 6. Closed gates and fortified walls mitigate specialized fictional wall damage; commander buffs end when the leader is no longer in range/alive. See the independent QA record for balance, lane coverage, and report evidence. Audio is opt-in per page session; it is not music and sound playback on physical iOS is unverified. Full campaign progression, allied movement and extensive economy systems are deferred.
 
+## v0.5 Campaign skill trees (planned)
+
+**Intent:** campaign progression unlocks new construction options and expands arsenal capacity, not automatic wins. Earn one skill point per new/improved mission star (up to three per mission; repeated identical ratings provide no extra points). Spend points between missions via a touch-first tree. Use stable node IDs, prerequisites, tier/cost/effect and versioned local campaign save; confirmed respec refunds spent points in planning only, without altering an active mission. Mission rating, unspent/spent totals and unlock state survive reload. Classic Arcade retains v0.4 rules (two starting cannons but no per-type construction cap), without required skill points or retroactive restrictions.
+
+| Shared branch | Starter | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|---|
+| Gunnery | 2 cannons | 3 cannons | 4 cannons | 6 cannons |
+| Siegeworks | Mortar locked | 1 mortar unlocked | 2 mortars | 3 mortars |
+| Coastal Watch | 1 archer tower | 2 towers | 3 towers | 5 towers |
+| Engineering | Basic walls, gate | Fortified walls | Spike traps | Reinforced gate or repair improvement |
+
+Proposed caps are simultaneous live deployed structures, not lifetime placements or free objects. Gold/material costs still apply; the two starter cannons count. Destroying a structure frees a slot, repair doesn't create another, Undo restores exact state/economy; blocked/invalid placement mutates nothing. Display used/capacity and actionable required skill unlock; no automatic purchasing or aiming. Tune costs, prerequisites, initial mission resources, tower availability and rewards to avoid mandatory single-path builds, especially early infantry encounters. Optional reload/range perks only after capacity balance.
+
+Tracked by [#25 — progression](https://github.com/kgrozis/retro-siege/issues/25), [#24 — arsenal caps](https://github.com/kgrozis/retro-siege/issues/24), [#26 — touch tree](https://github.com/kgrozis/retro-siege/issues/26), [#28 — balance and regression](https://github.com/kgrozis/retro-siege/issues/28). V0.6 extends Engineering and Logistics ([#27 — tech expansion](https://github.com/kgrozis/retro-siege/issues/27)); v0.8 adds commander-specific XP/perks ([#29 — commander trees](https://github.com/kgrozis/retro-siege/issues/29)). Shared campaign points, construction resources and commander XP are separate.
+
+## v0.6 Moats, drawbridges and crossing specialists (planned)
+
+**Intent:** an optional ground defense layer whose access is controlled by the player, with distinct counterplay. Engineering unlocks moat pieces and then drawbridges. Build original straight/corner footprints on valid inland cells, checking structure/fort/shore overlap and access; costs, sizes and limits must be balanced in the Living Fortress resource economy. Normal land units cannot cross moat water. Legal ranged attacks remain independent of land movement. Warn if no sortie path exists and prevent invalid deployment, rather than forcing one fortress layout.
+
+- **Drawbridge:** a player-operated crossing on valid land-to-land moat access. Raised blocks ordinary land movement; lowered permits friendly and hostile crossing. Friendly barracks troops can be ordered to rally outside, sortie or return. Prevent raising/closing on an occupied tile, handle damage/state changes and replan routes; never teleport across blocked tiles. Show state and consequences with touch-legible controls; combat toggles require balance/phase guard. Undo construction exactly.
+- **Bridge crew:** enemy specialist with visible abstract wind-up before a temporary legal moat crossing becomes available. Defeat interrupts incomplete progress; crossing expiration/destruction triggers replanning. Ordinary troops can use the temporary crossing only while it is active.
+- **Amphibious scout:** lightweight specialist capable of limited narrow-moat traversal at movement penalty, without granting ordinary troops that ability. Shield guards can protect specialists; commanders may coordinate. Do not let regular troops ignore moats or get permanently stuck. Drawbridges left lowered create a deliberate tactical vulnerability.
+- **QA:** model/render/placement/route consistency, map geometry, resource/undo/save rules, friendly sortie/return, raised/lowered occupancy, legal crossings, interruption/counterplay, AI bounded progress, manual targeting and multiple viable layouts across difficulty. Original graphics; no physical-device claim until verified.
+
+Tracked by [#30 — moat terrain and skill unlock](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridge/ally orders](https://github.com/kgrozis/retro-siege/issues/31) and [#32 — enemy crossing specialists](https://github.com/kgrozis/retro-siege/issues/32). This belongs to v0.6 alongside barracks, friendly movement and resources, not v0.5's progression foundation. No moat or friendly troop movement has been implemented yet.
+
 ## Longer-term design
 
 | System | Direction |

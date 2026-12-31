@@ -8,15 +8,31 @@ The product owner approved the milestone sequence through v1.0. Future content c
 | 0.2 | Land Invasion — hosted prototype shipped and positively playtested | **Essential scope:** meaningful fleet variety and distinct infantry roles; anti-infantry archer towers; improved wall shape/rotation, placement preview, undo and constraints; touch UX and regression tests | Distinct land and sea threats, practical counterplay, safe responsive construction, independent QA and verified Pages deployment |
 | 0.3 | Art of Defense — hosted prototype shipped | **Scope:** manual target lock; eight original wall footprints; fortified walls, gates, mortars, spike traps; preview incoming waves; Easy/Normal/Hard; battle reports and improved visual/mobile feedback | Player-directed combat, defensive tradeoffs, useful intel/report, fair difficulty, responsive touch, independent QA and verified Pages deployment |
 | **0.4** | Total Siege — hosted prototype released | Simultaneous coordinated naval groups and multi-beach landings; sappers, heavy infantry, crossbowmen and enemy commanders; squad tactics, operable gates and fortified resistance; three original selectable maps, boss encounter, threat indicators, 16-bit visual overhaul, optional original effects and update recovery | Coordinated pressure with meaningful tactical counterplay; three playable maps and boss; responsive touch and predictable manual targeting; independent QA and verified Pages deployment |
-| 0.5 | Conquest Campaign | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, unlocks | Complete campaign progression with reliable saved state, clear objectives, balanced stages and unlocks |
-| 0.6 | Living Fortress | Barracks, resources, technology and fortress upgrades | Strategic resource and technology choices integrate without complicating touch play |
+| 0.5 | Conquest Campaign | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, shared campaign skill trees and weapon/capacity unlocks | Complete campaign progression, persistent skill points, balanced caps/rewards, accessible tree and clear objectives |
+| 0.6 | Living Fortress | Barracks, resources, expanded Engineering/Logistics tech, moats, operable drawbridges, friendly sorties, enemy crossing specialists and fortress upgrades | Strategic economy and skill unlocks, legal routing/placement, bridge state and fair counterplay verified on touch |
 | 0.7 | Naval Warfare | Friendly fleet, ship orders and naval missions | Player order system, friendly/enemy clarity, mission and land-sea interactions verified |
-| 0.8 | Legendary Commanders | Eight original commanders and skills, rival generals, survival/sandbox/daily challenge modes, records | Commander abilities balanced, additional mode rules and record persistence verified |
+| 0.8 | Legendary Commanders | Eight original commanders with distinct skill trees and rival generals, survival/sandbox/daily challenge modes, records | Commander abilities balanced, additional mode rules and record persistence verified |
 | 0.9 | Arcade Deluxe | 32-bit-inspired original art, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing | Performance, tutorial, accessible touch controls and real-device/offline checks pass |
 | 1.0 | Definitive Release | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability | All critical campaign, content, stability, accessibility and release gates pass |
 | 1.1+ | Multiplayer (separate initiative) | Explore online multiplayer via dedicated backend; scope, modes and dates not committed | Backend/security/cost/privacy review, synchronization and fair-play acceptance before release |
 
 Online hosting comes first. Progressive Web App installability is desirable but must be tested on iOS before being advertised. Offline play and real-time online multiplayer are separate technical initiatives; evaluate their scope and backend/security needs before committing them to a version.
+
+## Skill progression and fortress defense release sequence (planned)
+
+| Release | Priority | Owner | Issue / acceptance |
+|---|---|---|---|
+| v0.5 | P0 | Campaign + Gameplay | [#25 — star-earned points, purchase rules and persistent tree](https://github.com/kgrozis/retro-siege/issues/25); no repeat-star farming, safe save/reload and confirmed between-mission respec. |
+| v0.5 | P0 | Construction + Gameplay | [#24 — arsenal and capacity unlocks](https://github.com/kgrozis/retro-siege/issues/24); enforce per-type active placements in Campaign only, exact undo and destruction freeing slots; always manual aim. |
+| v0.5 | P0 | Platform + Graphics | [#26 — touch skill tree and capacity feedback](https://github.com/kgrozis/retro-siege/issues/26); readable dependencies/point cost and available/locked/purchased states. |
+| v0.5 | P0 | Independent QA | [#28 — campaign economy and balance](https://github.com/kgrozis/retro-siege/issues/28); viable multiple paths, classic regression and reliable save/reload. |
+| v0.6 | P1 | Construction + Gameplay | [#27 — Engineering/Logistics research expansion](https://github.com/kgrozis/retro-siege/issues/27); integrate resources and barracks without a duplicate skill system. |
+| v0.6 | P0 | Construction + Gameplay | [#30 — buildable moat tiles](https://github.com/kgrozis/retro-siege/issues/30); locked behind Engineering, legal shapes, passability and connectivity. |
+| v0.6 | P0 | Gameplay + Platform | [#31 — drawbridges and allied sorties](https://github.com/kgrozis/retro-siege/issues/31); player-controlled raised/lowered crossing, explicit friendly orders and enemy access when lowered. |
+| v0.6 | P0 | Enemy AI + Independent QA | [#32 — enemy crossing specialists](https://github.com/kgrozis/retro-siege/issues/32); telegraphed temporary bridge crossings, light amphibious scouts and fair moat-aware AI. |
+| v0.8 | P1 | Campaign + Gameplay | [#29 — commander skill trees](https://github.com/kgrozis/retro-siege/issues/29); separate XP and perks using the existing data-driven progression contract. |
+
+V0.5 builds the foundations because campaign stars and saved unlocked defenses are already planned. Moats/drawbridges wait for v0.6 because friendly troop routing, resources and the new terrain/crossing contract belong together. V0.7 fleet systems may reuse the tree architecture; naval-specific perks are a later design decision. These additions are planned, not implemented in v0.4.
 
 ## v0.4 Total Siege (shipped)
 
