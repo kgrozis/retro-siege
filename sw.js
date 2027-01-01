@@ -1,7 +1,7 @@
 // Cache each complete release together. The root/index remain pinned to the active
 // worker; play.html is deliberately network-first so a user can escape an old shell.
-const RELEASE = '0.5.0';
-const CACHE = 'retro-siege-v0.5.0';
+const RELEASE = '0.5.2';
+const CACHE = 'retro-siege-v0.5.2';
 const SCOPE = self.registration.scope;
 const url = path => new URL(path, SCOPE).href;
 const versioned = path => url(`${path}?v=${RELEASE}`);

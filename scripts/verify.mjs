@@ -10,8 +10,8 @@ const version = pkg.version;
 const base = 'https://example.test/retro-siege/';
 const localPath = ref => new URL(ref,base).pathname.slice(new URL(base).pathname.length);
 assert.ok(html.includes(`name="retro-siege-release" content="${version}"`), 'HTML release marker must match package.');
-assert.ok(html.includes(`>v${version.split('.').slice(0,2).join('.')}</span>`), 'Visible release version must match package.');
-for (const id of ['battlefield','wall','cannon','repair','tower','upgrade','gate','toggleGate','mortar','trap','piece','undo','rotate','difficulty','map','difficultyPanel','sound','threat','updateBanner','updateStatus','applyUpdate','dismissUpdate','intel','intelPanel','report','reportPanel','target','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore','mode','campaignHub','canvasViewport','missionList','skillList','campaignProgress','campaignPoints','missionsTab','skillsTab','respec','campaignResult','missionResultStars','objectiveStatus','battleStats','mapSetting']) {
+assert.ok(html.includes(`>v${version}</span>`), 'Visible release version must match package.');
+for (const id of ['battlefield','wall','cannon','heavyCannon','repair','tower','upgrade','gate','toggleGate','mortar','trap','piece','undo','rotate','difficulty','map','difficultyPanel','sound','threat','updateBanner','updateStatus','applyUpdate','dismissUpdate','intel','intelPanel','report','reportPanel','target','mortarStatus','weaponDetails','ready','pause','restart','phase','wallet','score','fort','hint','wave','timer','highscore','mode','campaignHub','canvasViewport','missionList','skillList','campaignProgress','campaignPoints','missionsTab','skillsTab','respec','campaignResult','missionResultStars','objectiveStatus','battleStats','mapSetting']) {
   assert.ok(new RegExp(`id=["']${id}["']`).test(html), `Missing #${id}`);
 }
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m=>m[1]);
@@ -19,7 +19,7 @@ assert.ok(references.every(ref => ref.startsWith('./')), 'HTML asset URLs must b
 for(const ref of references) assert.equal(new URL(ref,base).searchParams.get('v'),version,`Unversioned HTML asset: ${ref}`);
 assert.ok(/id="piece"[\s\S]*?data-label[\s\S]*?data-cost/.test(html),'Missing wall-piece label/cost contract.');
 assert.ok(/id="piece"[^>]*data-shape="pair"[^>]*data-rotation="0"/.test(html),'Missing default footprint/rotation contract.');
-assert.ok(html.includes('id="target"') && html.includes('tap again to retarget') && html.includes('infantry only'), 'Manual targeting instructions missing.');
+assert.ok(html.includes('id="target"') && html.includes('Tap the same ship again') && html.includes('nearby infantry automatically'), 'Manual targeting instructions missing.');
 for (const mode of ['easy','normal','hard']) assert.ok(html.includes(`value="${mode}"`), `Missing difficulty option ${mode}`);
 const styles = await readFile(at('styles.css'),'utf8');
 assert.ok(html.includes('viewport-fit=cover'), 'Missing iOS safe-area viewport behavior.');

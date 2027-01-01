@@ -2,13 +2,14 @@
  * Retro Siege — browser input, HUD, and animation-loop controller.
  * Simulation lives in ./model.js; Canvas rendering lives in ./render.js.
  */
-import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.5.0';
-import { renderGame } from './render.js?v=0.5.0';
-import { mountCampaignUI } from './campaign-ui.js?v=0.5.0';
-import { missionObjectiveLabel } from './campaign.js?v=0.5.0';
+import { WIDTH, HEIGHT, CELL, COST, WALL_SHAPES, clamp, distance, typeData, SiegeGame } from './model.js?v=0.5.2';
+import { renderGame } from './render.js?v=0.5.2';
+import { mountCampaignUI } from './campaign-ui.js?v=0.5.2';
+import { missionObjectiveLabel } from './campaign.js?v=0.5.2';
 
-export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, MAPS, shoreColumn, ENEMY_TYPES, fleetForWave, attackGroups, squadForWave, SiegeGame } from './model.js?v=0.5.0';
-export { renderGame } from './render.js?v=0.5.0';
+export { WIDTH, HEIGHT, CELL, FORT, COST, WALL_SHAPES, WALL_PIECES, wallOffsets, DIFFICULTIES, PHASE_TIME, MAPS, shoreColumn, ENEMY_TYPES, fleetForWave, attackGroups, squadForWave, SiegeGame } from './model.js?v=0.5.2';
+export { renderGame } from './render.js?v=0.5.2';
+const BUILD_TOOLS = ['wall','cannon','heavyCannon','tower','repair','upgrade','gate','toggleGate','mortar','trap'];
 function mount() {
   const canvas = document.querySelector('#battlefield');
   if (!canvas) return null;
@@ -18,8 +19,8 @@ function mount() {
   ctx.imageSmoothingEnabled = false;
   const game = new SiegeGame();
   const $ = id => document.getElementById(id);
-  const controls = Object.fromEntries(['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap', 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty', 'map', 'mode'].map(id => [id, $(id)]));
-  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel', 'threat', 'objectiveStatus', 'battleStats', 'bestStat', 'mapSetting'].map(id => [id, $(id)]));
+  const controls = Object.fromEntries([...BUILD_TOOLS, 'piece', 'rotate', 'undo', 'ready', 'pause', 'restart', 'difficulty', 'map', 'mode'].map(id => [id, $(id)]));
+  const labels = Object.fromEntries(['phase', 'wallet', 'score', 'fort', 'hint', 'wave', 'timer', 'highscore', 'target', 'mortarStatus', 'weaponDetails', 'intel', 'intelTitle', 'intelPanel', 'report', 'reportTitle', 'reportPanel', 'difficultyPanel', 'threat', 'objectiveStatus', 'battleStats', 'bestStat', 'mapSetting'].map(id => [id, $(id)]));
   let cursor = null, pointer = null, pointerStart = null, pointerPhase = null, pointerWave = null, lastTick = performance.now(), visualTime = 0, previousHud = 0;
   const recordKey = (difficulty, map) => 'retro-siege.highscore.v1' + (difficulty === 'normal' ? '' : '.' + difficulty) + (map === 'harbor' ? '' : '.' + map);
   let recordDifficulty = game.difficulty, recordMap = game.mapId, highscore = 0;
@@ -106,9 +107,25 @@ function mount() {
     const coverage = game.weaponCoverage(selected);
     if (labels.target) {
       labels.target.hidden = game.phase !== 'combat';
-      setText(labels.target, !selected ? 'Tap enemy to aim' : (selected.name || typeData[selected.type].label) + ' · ' +
+      setText(labels.target, !selected ? 'Tap enemy to aim cannons' : (selected.name || typeData[selected.type].label) + ' · ' +
         Math.max(0, Math.ceil(selected.hp / selected.maxHp * 100)) + '%' +
-        (coverage.compatible === 0 ? ' · No weapon' : coverage.inRange === 0 ? ' · Out of range' : ' · Locked'));
+        (coverage.compatible === 0 ? ' · Locked · No cannons' : coverage.inRange === 0
+          ? ' · Locked · Cannons out of range' : ' · Locked · '+coverage.inRange+'/'+coverage.compatible+' cannons in range'));
+    }
+    if (labels.mortarStatus) {
+      labels.mortarStatus.hidden = game.phase !== 'combat';
+      const status = game.mortarStatus(selected);
+      setText(labels.mortarStatus, 'Mortars '+status.ready+'/'+status.total+' ready'+
+        (game.paused?' · Paused':status.ready>0?' · Tap same ship again':status.reason?' · '+status.reason:''));
+      labels.mortarStatus.classList.toggle('mortar-ready',status.ready>0 && !game.paused);
+    }
+    if (labels.weaponDetails) {
+      const stats = ['cannon','heavyCannon','tower','mortar'].includes(game.tool) ? game.effectiveWeaponStats({type:game.tool}) : null;
+      labels.weaponDetails.hidden=!build || !stats;
+      if(stats) setText(labels.weaponDetails, 'Damage '+Math.round(stats.damage)+' · Range '+Math.round(stats.range)+' · Reload '+Number(stats.reload.toFixed(2))+'s'+
+        (game.tool==='tower'?' · '+stats.crew+' archer'+(stats.crew===1?'':'s')+' · Auto infantry':
+          game.tool==='mortar'?' · One shot per repeat ship tap':' · Manual lock'));
+
     }
     if (labels.threat) {
       const threat = game.threatStatus();
@@ -150,12 +167,12 @@ function mount() {
       else setText(labels.report, '');
     }
     const idleHint = game.phase === 'combat'
-      ? 'Tap an enemy. Weapons repeat on that target only; towers hit infantry.'
+      ? 'Tap enemy to lock cannons; tap same ship again for mortar fire. Towers defend automatically against infantry.'
       : game.toolHint();
     const preview = build && cursor ? game.placementResult(Math.floor(cursor.x / CELL), Math.floor(cursor.y / CELL)) : null;
     setText(labels.hint, hub ? 'Select a mission and Begin. Earn stars to unlock skills.' : finished ? 'Review mission results and return to the War Table.' : game.paused ? 'Game paused.' : preview ? preview.cost + ' gold — ' + preview.reason + '.' :
       game.messageTime > 0 || ['intro', 'lost'].includes(game.phase) ? game.message : idleHint);
-    for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap']) {
+    for (const tool of BUILD_TOOLS) {
       const el = controls[tool];
       if (el) {
         const available=game.buildAvailability(tool);
@@ -163,11 +180,14 @@ function mount() {
         const limit=el.querySelector?.('[data-limit]');
         if(limit) {
           limit.hidden=!attempt || (available.cap==null && available.ok);
-          setText(limit,available.cap!=null?(available.cap===0?'Foundry needed':available.count+'/'+available.cap):available.ok?'':tool==='upgrade'?'Stonecraft needed':tool==='trap'?'Field Traps needed':'Locked');
+          const heavyLocked=tool==='heavyCannon' && /locked/i.test(available.reason);
+          setText(limit,heavyLocked?'Heavy skill needed':available.cap!=null?
+            (available.cap===0?'Foundry needed':available.count+'/'+available.cap+(tool==='cannon'||tool==='heavyCannon'?' shared':'')):
+            available.ok?'':tool==='upgrade'?'Stonecraft needed':tool==='trap'?'Field Traps needed':'Locked');
         }
         // Preserve original aria-label while appending actionable limitations.
         if(!el.dataset.baseLabel)el.dataset.baseLabel=el.getAttribute('aria-label')||tool;
-        el.title=available.reason||'';
+        el.title=available.reason||((tool==='cannon'||tool==='heavyCannon')&&attempt?'Standard and heavy cannons share one capacity limit.':'');
         el.setAttribute('aria-label',el.dataset.baseLabel+(available.reason?' — '+available.reason:''));
         el.classList.toggle('selected', game.tool === tool && build);
         el.setAttribute('aria-pressed', game.tool === tool && build ? 'true' : 'false');
@@ -206,7 +226,7 @@ function mount() {
       y: clamp((event.clientY - r.top) * HEIGHT / r.height, 0, HEIGHT - .001) };
   }
 
-  for (const tool of ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap']) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
+  for (const tool of BUILD_TOOLS) controls[tool]?.addEventListener('click', () => { game.setTool(tool); syncHud(); });
   controls.difficulty?.addEventListener('change', () => {
     if(game.setDifficulty(controls.difficulty.value))campaign.setDifficulty(game.difficulty);
     syncHud();
@@ -266,6 +286,7 @@ function mount() {
     else if (event.key === '7') game.setTool('mortar');
     else if (event.key === '8') game.setTool('trap');
     else if (event.key === '9') game.setTool('toggleGate');
+    else if (event.key === '0') game.setTool('heavyCannon');
     else if (event.key.toLowerCase() === 'c') game.cyclePiece();
     else if (event.key.toLowerCase() === 'u') game.undo();
     else if (event.key.toLowerCase() === 'r') game.rotate();

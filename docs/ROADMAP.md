@@ -1,6 +1,6 @@
 # Retro Siege — Roadmap
 
-The product owner approved the milestone sequence through v1.0. Future content counts and release gates are planning targets, not shipped functionality or calendar commitments; reprioritize after playtesting. Every milestone retains mobile Safari and GitHub Pages compatibility.
+The product owner approved the milestone sequence, now updated for Pirate Waters and post-1.0 expansions. Future content counts and release gates are planning targets, not shipped functionality or calendar commitments; reprioritize after playtesting. Every milestone retains mobile Safari and GitHub Pages compatibility.
 
 | Version | Milestone | Planned deliverables | Release gate |
 |---|---|---|---|
@@ -8,13 +8,16 @@ The product owner approved the milestone sequence through v1.0. Future content c
 | 0.2 | Land Invasion — hosted prototype shipped and positively playtested | **Essential scope:** meaningful fleet variety and distinct infantry roles; anti-infantry archer towers; improved wall shape/rotation, placement preview, undo and constraints; touch UX and regression tests | Distinct land and sea threats, practical counterplay, safe responsive construction, independent QA and verified Pages deployment |
 | 0.3 | Art of Defense — hosted prototype shipped | **Scope:** manual target lock; eight original wall footprints; fortified walls, gates, mortars, spike traps; preview incoming waves; Easy/Normal/Hard; battle reports and improved visual/mobile feedback | Player-directed combat, defensive tradeoffs, useful intel/report, fair difficulty, responsive touch, independent QA and verified Pages deployment |
 | **0.4** | Total Siege — hosted prototype released | Simultaneous coordinated naval groups and multi-beach landings; sappers, heavy infantry, crossbowmen and enemy commanders; squad tactics, operable gates and fortified resistance; three original selectable maps, boss encounter, threat indicators, 16-bit visual overhaul, optional original effects and update recovery | Coordinated pressure with meaningful tactical counterplay; three playable maps and boss; responsive touch and predictable manual targeting; independent QA and verified Pages deployment |
-| **0.5** | Conquest Campaign — local release candidate | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, shared campaign skill trees and weapon/capacity unlocks | Complete campaign progression, persistent skill points, balanced caps/rewards, accessible tree and clear objectives |
+| 0.5.0 | Conquest Campaign — hosted prototype released | 12 unique battlefields in four original kingdoms, campaign missions/objectives, stars, save/reload, bosses, shared campaign skill trees and weapon/capacity unlocks | Complete campaign progression, persistent skill points, balanced caps/rewards, accessible tree and clear objectives |
+| **0.5.2** | Fire Control + Arsenal Mastery — local QA passed; CI/Pages pending | Combined v0.5.1/v0.5.2: range-limited cannon + heavy cannon, repeat-tap mortar, automatic ground-only archers, range/reload/crew skills and old-save migration | Manual artillery, meaningful range, independent tower role, fair progression and storage migration; independent QA, CI and Pages |
 | 0.6 | Living Fortress | Barracks, resources, expanded Engineering/Logistics tech, moats, operable drawbridges, friendly sorties, enemy crossing specialists and fortress upgrades | Strategic economy and skill unlocks, legal routing/placement, bridge state and fair counterplay verified on touch |
 | 0.7 | Naval Warfare | Friendly fleet, ship orders, naval missions and major original 32-bit-inspired graphics upgrade (terrain, defenses, fleets, infantry and effects) | Player orders, friendly/enemy clarity, balanced missions, visual readability/performance and land-sea interactions verified |
-| 0.8 | Legendary Commanders | Eight original commanders with distinct skill trees and rival generals, survival/sandbox/daily challenge modes, records | Commander abilities balanced, additional mode rules and record persistence verified |
-| 0.9 | Arcade Deluxe | Final graphics polish, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing | Performance, tutorial, accessible touch controls and real-device/offline checks pass |
-| 1.0 | Definitive Release | Target 20+ maps, four kingdoms, eight commanders, five modes, complete campaign, reliable saves and stability | All critical campaign, content, stability, accessibility and release gates pass |
-| 1.1+ | Multiplayer (separate initiative) | Explore online multiplayer via dedicated backend; scope, modes and dates not committed | Backend/security/cost/privacy review, synchronization and fair-play acceptance before release |
+| 0.8 | Pirate Waters | Independent hostile-to-both pirate faction, opportunistic raids, faction-aware naval combat, optional events and dedicated missions | Clear faction ownership, no unearned rewards/softlocks, three-way balance and touch acceptance |
+| 0.9 | Arcade Deluxe | Final visual polish, weather/day-night, cinematics, original audio, tutorial, touch/accessibility/offline testing | Performance, tutorial, accessible touch controls and real-device/offline checks pass |
+| 1.0 | Definitive Release | Target 20+ maps, four kingdoms, stable complete Classic Arcade and Conquest Campaign, reliable saves and gameplay stability | Core modes, campaign, content, stability, accessibility and save/release gates pass |
+| 1.1 | Legendary Commanders | Eight original commanders with distinct skill trees, abilities and rival generals | Commander abilities and XP/save migration balanced; explicit tactical loadouts |
+| 1.2 | Challenge Modes | Survival, sandbox, daily challenge and records; proposed additional modes | Clear rules and bounded difficulty, fair challenges and local records |
+| 1.3+ | Multiplayer feasibility | Explore online multiplayer via a separate backend; scope/modes/date not committed | Security/privacy/cost, synchronization/fair-play feasibility before implementation |
 
 Online hosting comes first. Progressive Web App installability is desirable but must be tested on iOS before being advertised. Offline play and real-time online multiplayer are separate technical initiatives; evaluate their scope and backend/security needs before committing them to a version.
 
@@ -30,11 +33,29 @@ Online hosting comes first. Progressive Web App installability is desirable but 
 | v0.6 | P0 | Construction + Gameplay | [#30 — buildable moat tiles](https://github.com/kgrozis/retro-siege/issues/30); locked behind Engineering, legal shapes, passability and connectivity. |
 | v0.6 | P0 | Gameplay + Platform | [#31 — drawbridges and allied sorties](https://github.com/kgrozis/retro-siege/issues/31); player-controlled raised/lowered crossing, explicit friendly orders and enemy access when lowered. |
 | v0.6 | P0 | Enemy AI + Independent QA | [#32 — enemy crossing specialists](https://github.com/kgrozis/retro-siege/issues/32); telegraphed temporary bridge crossings, light amphibious scouts and fair moat-aware AI. |
-| v0.8 | P1 | Campaign + Gameplay | [#29 — commander skill trees](https://github.com/kgrozis/retro-siege/issues/29); separate XP and perks using the existing data-driven progression contract. |
+| v1.1 | P1 | Campaign + Gameplay | [#29 — commander skill trees](https://github.com/kgrozis/retro-siege/issues/29); separate XP and perks using the existing data-driven progression contract. |
 
 V0.5 builds the foundations because campaign stars and saved unlocked defenses are already planned. Moats/drawbridges wait for v0.6 because friendly troop routing, resources and the new terrain/crossing contract belong together. V0.7 fleet systems may reuse the tree architecture; naval-specific perks are a later design decision. These additions are planned, not implemented in v0.4.
 
-## v0.5 Conquest Campaign — current sprint
+## v0.5.2 Fire Control + Arsenal Mastery — current combined sprint
+
+**Goal:** Finish the v0.5 milestone with meaningful range and differentiated fire control, broaden arsenals without invalidating earned campaign progress. No redesign of the four kingdoms or Arcade/Campaign structure. New rules supersede historical v0.3–v0.5.0 weapon rules.
+
+| Priority | Issue / workstream | Acceptance outcome |
+|---|---|---|
+| P0 | [#40 — Range-limited manual cannon fire](https://github.com/kgrozis/retro-siege/issues/40) | Each standard cannon respects its own range and explicit hostile lock (sea/land); selection retained out of range, no auto acquisition or in-flight switch. |
+| P0 | [#41 — Distinct repeat tap for one mortar](https://github.com/kgrozis/retro-siege/issues/41) | First ship tap lock only; subsequent distinct tap one ready eligible mortar, no queue, no ground/automatic fire. |
+| P0 | [#42 — Automatic infantry-only archer towers](https://github.com/kgrozis/retro-siege/issues/42) | Autonomous archer towers alone fire at in-range hostile infantry; independent targeting and cooldown; never ships. |
+| P0 | [#43 — Fire-control UX and balance](https://github.com/kgrozis/retro-siege/issues/43) | Touch guidance/range/readiness, battle balance and regression, all 12 maps/difficulties, no accidental artillery. |
+| P0 | [#44 — Heavy cannon / Gunnery range](https://github.com/kgrozis/retro-siege/issues/44) | Heavy cannon with distinct cost/reload/reach and shared total cannon capacity; standard range perk. |
+| P0 | [#45 — Coastal Watch range, reload and crews](https://github.com/kgrozis/retro-siege/issues/45) | Archer range, reload and multi-crew perks; independent spread, bounded counts, one tower slot. |
+| P0 | [#46 — Skill expansion, migration and economy QA](https://github.com/kgrozis/retro-siege/issues/46) | Preserve old best stars, owned nodes/records, confirmed progression/migration, fair costs/point opportunities and multiple viable play paths. |
+
+## v0.8 Pirate Waters — planned
+
+[#47 — Independent pirate faction/hostility](https://github.com/kgrozis/retro-siege/issues/47) introduces an independent hostile-to-both faction after v0.7 friendly fleets and major graphics. [#48 — Pirate raids and campaign balance](https://github.com/kgrozis/retro-siege/issues/48) covers distinct pirate cues and raids, optional seeded events or mission scenario, faction-separated rewards/ownership, withdrawal, fair survival and no boss theft or deadlock. No multiplayer backend required. Keep manual cannons, distinct repeat-tap mortar and autonomous land-only archers; eligibility must follow future factions. Early required boss/tutorial missions exclude random interference at first.
+
+## v0.5.0 Conquest Campaign — shipped
 
 **Goal:** A complete selectable progression campaign with 12 original battlefields across four kingdoms, finite objectives and bosses, star-based local progression and strategic skill choices; preserve v0.4 Classic Arcade and manual aim. Numerical balance targets remain subject to playtest.
 
@@ -47,7 +68,7 @@ V0.5 builds the foundations because campaign stars and saved unlocked defenses a
 | P0 | [#26 — Touch progression UX](https://github.com/kgrozis/retro-siege/issues/26) | Platform | Readable points, four branches, prices, effects and status; confirm choices, visible builder caps/locks and mission result. |
 | P0 | [#28 — Independent QA](https://github.com/kgrozis/retro-siege/issues/28) | Independent QA | Seeded alternative skill build routes and all maps/difficulties, reachable first boss, no softlock, point/cap/replay/save, manual targeting, original art, scaled input/cache, build, CI and verified Pages. |
 
-Moats, friendly troops and drawbridges are v0.6; major graphic overhaul v0.7; commander-specific trees v0.8. v0.5 local independent candidate QA passed; CI, live Pages and browser/device verification remain pending. Full shipment is not yet claimed.
+Moats, friendly troops and drawbridges are v0.6; major graphic overhaul v0.7; commander-specific trees v1.1. v0.5.0 release verified [PR #39](https://github.com/kgrozis/retro-siege/pull/39), [CI](https://github.com/kgrozis/retro-siege/actions/runs/53015479890), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/53015479951), and live desktop smoke; actual iOS remains pending.
 
 ## v0.7 Major graphics upgrade (planned)
 
@@ -75,7 +96,7 @@ Dependencies: v0.5 campaign map content, v0.6 friendly troops/fortress/moats and
 | P0 | Automatic update and release recovery ([#17](https://github.com/kgrozis/retro-siege/issues/17)) | Platform + Independent QA | Detect new hosted release; recover stale cached game into coherent new shell at safe point, no mid-battle reload or partial asset mix; offline/failed update falls back to playable last version. Verify static paths, tests and Pages. |
 | P0 | Independent replay/balance and acceptance ([#17](https://github.com/kgrozis/retro-siege/issues/17)) | Independent QA | Multiple deterministic map/mode runs demonstrate simultaneous enemies and viable deliberate retarget; verify previous phase/undo/aim/reports, new units, boss, geometry, scaled input, update/cache and live release. Physical iOS coverage tracked separately. |
 
-See [GAME_DESIGN.md](GAME_DESIGN.md), [BACKLOG.md](BACKLOG.md), and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) for implementation contract and gates. v0.4 is released on [GitHub Pages](https://kgrozis.github.io/retro-siege/play.html); [PR #23](https://github.com/kgrozis/retro-siege/pull/23), [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) and live desktop smoke are verified. Actual iOS acceptance remains open. v0.5 Conquest Campaign is the current development sprint. No full campaign, allied troops, extensive economy or protected existing-game assets are included.
+See [GAME_DESIGN.md](GAME_DESIGN.md), [BACKLOG.md](BACKLOG.md), and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) for implementation contract and gates. v0.4 is released on [GitHub Pages](https://kgrozis.github.io/retro-siege/play.html); [PR #23](https://github.com/kgrozis/retro-siege/pull/23), [CI](https://github.com/kgrozis/retro-siege/actions/runs/52771201989), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/52771201941) and live desktop smoke are verified. Actual iOS acceptance remains open. v0.5.0 Conquest Campaign subsequently shipped; this historical release did not include full campaign, allied troops or extensive economy.
 
 ## v0.3 Art of Defense (historical — shipped)
 

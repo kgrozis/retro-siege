@@ -2,7 +2,7 @@
  * Retro Siege — original procedural Canvas renderer.
  * Reads simulation state from model.js without mutating it.
  */
-import { WIDTH, HEIGHT, CELL, FORT, rows, palette, shoreColumn, clamp, typeData, isInfantry, weaponStats, fortCell } from './model.js?v=0.5.0';
+import { WIDTH, HEIGHT, CELL, FORT, rows, palette, shoreColumn, clamp, typeData, isInfantry, weaponStats, fortCell } from './model.js?v=0.5.2';
 function drawText(ctx, text, x, y, size, color, align = 'left', weight = '700') {
   ctx.fillStyle = color;
   ctx.font = weight + ' ' + size + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -185,7 +185,7 @@ function paintFort(ctx,hp,t){
   if(hp<42){crack(ctx,x+32,y+4);smoke(ctx,x+28,y-23,t,1.2);rect(ctx,'#ef8a4b',x+26,y+3,7,8+Math.sin(t*13)*2);rect(ctx,'#ffdb71',x+28,y+7,3,5);}
   healthbar(ctx,x-35,y+46,70,hp/FORT.hp,true);
 }
-function paintStructure(ctx,s,t){
+function paintStructure(ctx,s,t,stats){
   const x=s.x,y=s.y;
   rect(ctx,'#243f3aa0',x-14,y+10,29,6);
   if(s.type==='wall'||s.type==='fortified'){
@@ -216,24 +216,30 @@ function paintStructure(ctx,s,t){
   }else if(s.type==='tower'){
     bricks(ctx,x-10,y-11,20,24,'#a99568','#605341','#c8b17e');
     rect(ctx,'#73573d',x-3,y-9,6,21);rect(ctx,'#4d6453',x-14,y-20,28,9);crenels(ctx,x-14,y-22,28);
-    rect(ctx,'#385e50',x-5,y-24,10,9);rect(ctx,'#e9bc8b',x-3,y-30,6,6);rect(ctx,'#5d7764',x-4,y-31,8,3);
+    const crew=stats?.crew||1;
+    for(let i=0;i<crew;i++){
+      const dx=(i-(crew-1)/2)*8;
+      rect(ctx,'#385e50',x+dx-4,y-24,8,9);rect(ctx,'#e9bc8b',x+dx-3,y-30,6,6);rect(ctx,'#5d7764',x+dx-4,y-31,8,3);
+    }
     ctx.save();ctx.translate(x,y-20);ctx.rotate(s.angle||0);
     ctx.strokeStyle='#e8c58c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(8,0,7,-1.2,1.2);ctx.stroke();
     rect(ctx,'#e9e0b6',1,-1,12,2);ctx.restore();
   }else{
-    const mortar=s.type==='mortar';
+    const mortar=s.type==='mortar',heavy=s.type==='heavyCannon';
     bricks(ctx,x-13,y-8,26,21,'#899895','#494f58','#bac1a2');rect(ctx,'#3c4447',x-7,y-7,14,15);
-    rect(ctx,'#cda875',x-11,y-10,22,3);
+    rect(ctx,heavy?'#f4d27d':'#cda875',x-11,y-10,22,3);
     ctx.save();ctx.translate(x,y);ctx.rotate(s.angle||0);
-    const cooldown=weaponStats[s.type]?.reload||1;
+    const cooldown=stats?.reload||weaponStats[s.type]?.reload||1;
     const recoil=clamp(((s.cooldown||0)-cooldown+.17)*24,0,5);
     ctx.translate(-recoil,0);
-    rect(ctx,'#26343d',-5,mortar?-8:-5,mortar?22:26,mortar?16:10);
-    rect(ctx,'#84969a',-4,mortar?-9:-5,18,4);
-    rect(ctx,'#52646e',-4,1,18,mortar?5:3);
-    rect(ctx,'#27323d',mortar?12:18,mortar?-10:-7,6,mortar?20:14);
-    rect(ctx,'#c0a170',mortar?10:15,-6,2,12);
-    if(recoil>2){poly(ctx,'#ef9854',[[24,-6],[38+recoil,0],[24,6]]);poly(ctx,'#ffe7aa',[[24,-3],[32,0],[24,3]]);}
+    const half=mortar?8:heavy?7:5, length=mortar?22:heavy?34:26, muzzle=mortar?12:heavy?26:18;
+    rect(ctx,'#26343d',-5,-half,length,half*2);
+    rect(ctx,'#84969a',-4,-half,heavy?26:18,4);
+    rect(ctx,'#52646e',-4,1,heavy?26:18,mortar||heavy?5:3);
+    rect(ctx,'#27323d',muzzle,-half-2,heavy?8:6,half*2+4);
+    rect(ctx,'#c0a170',muzzle-3,-half-1,heavy?3:2,half*2+2);
+    if(heavy)rect(ctx,'#c0a170',6,-half-1,3,half*2+2);
+    if(recoil>2){const tip=muzzle+(heavy?8:6);poly(ctx,'#ef9854',[[tip,-6],[tip+14+recoil,0],[tip,6]]);poly(ctx,'#ffe7aa',[[tip,-3],[tip+8,0],[tip,3]]);}
     ctx.restore();
   }
   if(s.type!=='trap'&&s.hp/s.maxHp<.52){crack(ctx,x-3,y-8);if(s.hp/s.maxHp<.25)smoke(ctx,x+4,y-5,t,.55);}
@@ -413,7 +419,7 @@ function paintGhost(ctx, game, cursor) {
     ctx.strokeStyle = game.tool === 'tower' ? '#c4e6a688' : game.tool === 'mortar' ? '#ffe09966' : '#f4d27d66';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 7]);
-    ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, weaponStats[game.tool].range, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, game.effectiveWeaponStats({type:game.tool}).range, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.fillStyle = result.ok ? '#f4d27d55' : '#e37c5c6f';
   ctx.strokeStyle = result.ok ? palette.gold : palette.red;
@@ -438,7 +444,7 @@ function paintOverlay(ctx, game) {
   ctx.strokeStyle = palette.gold; ctx.lineWidth = 2; ctx.strokeRect(138, 144, 684, 248);
   if (type === 'intro') {
     drawText(ctx, 'RETRO SIEGE', WIDTH / 2, 194, 42, palette.gold, 'center');
-    drawText(ctx, 'CONQUEST CAMPAIGN  •  v0.5', WIDTH / 2, 235, 18, palette.white, 'center');
+    drawText(ctx, 'ARSENAL MASTERY  •  v0.5.2', WIDTH / 2, 235, 18, palette.white, 'center');
     drawText(ctx, 'Fortify the coast. Aim manually. Repel the fleet.', WIDTH / 2, 276, 16, palette.white, 'center', '400');
     drawText(ctx, 'Choose map and difficulty, then tap Begin.', WIDTH / 2, 338, 19, '#a0d9ca', 'center');
   } else if (type === 'won') {
@@ -467,7 +473,7 @@ export function renderGame(ctx,game,cursor,t){
     for(const row of game.map.beaches){const x=coastAt(game,row)*CELL+15,y=row*CELL+15;poly(ctx,'#ffdc8577',[[x-6,y],[x+7,y-6],[x+7,y+6]]);rect(ctx,'#172d3a90',x+11,y-6,47,12);drawText(ctx,'BEACH',x+34,y,9,'#ffdf99','center');}
   }
   paintFort(ctx,game.fortHp,t);
-  for(const s of game.structures.values())paintStructure(ctx,s,t);
+  for(const s of game.structures.values())paintStructure(ctx,s,t,weaponStats[s.type]?game.effectiveWeaponStats(s):null);
   for(const w of state.wrecks){const progress=clamp((t-w.at)/1.7,0,1);paintShip(ctx,w.e,t,progress);smoke(ctx,w.e.x,w.e.y,t,1-progress*.7);}
   for(const e of game.enemies)paintEnemy(ctx,e,game.target===e.id,t);
   for(const p of game.projectiles){
@@ -479,7 +485,7 @@ export function renderGame(ctx,game,cursor,t){
   for(const p of game.particles){ctx.globalAlpha=clamp(p.life/p.maxLife,0,1);rect(ctx,p.color,p.x,p.y,p.size,p.size);}
   ctx.globalAlpha=1;paintGhost(ctx,game,cursor);ctx.restore();
   if(game.phase==='combat'&&game.target===null&&game.enemies.length&&!game.paused){
-    const x=clamp(game.enemies[0].x-68,615,820);rect(ctx,'#122e3ddd',x-82,20,164,32);drawText(ctx,'TAP ENEMY TO AIM',x,36,14,palette.gold,'center');
+    const x=clamp(game.enemies[0].x-68,615,820);rect(ctx,'#122e3ddd',x-108,20,216,32);drawText(ctx,'TAP TO AIM CANNONS',x,36,14,palette.gold,'center');
   }
   paintOverlay(ctx,game);
 }

@@ -329,7 +329,7 @@ el('ready').click();
 assert.equal(hud().phase,'DEFEND');
 assert.equal(el('undo').disabled,true,'Cannot undo during battle');
 assert.equal(el('tower').disabled,true,'Tower placement disabled during battle');
-for(const tool of ['gate','toggleGate','upgrade','mortar','trap']) assert.equal(el(tool).disabled,true,`${tool} disabled during battle`);
+for(const tool of ['gate','toggleGate','upgrade','mortar','trap','heavyCannon']) assert.equal(el(tool).disabled,true,`${tool} disabled during battle`);
 el('restart').click();
 assert.equal(hud().phase,'READY');
 assert.equal(Number(hud().wallet),startingGold);
@@ -365,7 +365,7 @@ el('ready').click();
 el('battlefield').dispatchEvent({type:'pointermove',clientX:viewport.left+315*viewport.width/960,clientY:viewport.top+105*viewport.height/540,pointerId:9,pointerType:'mouse'});
 tick(.2);
 assert.match(hud().hint,/20 gold — Place pair\./,'Mouse hover updates hint preview');
-for (const [key,tool] of [['5','gate'],['6','upgrade'],['7','mortar'],['8','trap'],['9','toggleGate']]) {
+for (const [key,tool] of [['5','gate'],['6','upgrade'],['7','mortar'],['8','trap'],['9','toggleGate'],['0','heavyCannon']]) {
   doc.dispatchEvent({type:'keydown',key});
   assert.equal(liveGame.tool,tool,`Key ${key} selects ${tool}`);
 }
@@ -384,7 +384,69 @@ for(const [map,label] of [['cape','Cinder Cape'],['inlet','Moonbreak Inlet']]){
 }
 el('map').value='harbor';el('map').dispatchEvent({type:'change'});tick(.2);
 assert.equal(hud().highscore,'420','Switching back restores Harbor Watch highscore.');
-console.log('✓ v0.4 scaled touch wall and construction regressions, gate toggle/undo, map and difficulty selection/score isolation, threat indicator, audio opt-in/mute, hover, hotkeys 5-9, cancellation, and combat lockout verified');
+console.log('✓ v0.4 scaled touch wall and construction regressions, gate toggle/undo, map and difficulty selection/score isolation, threat indicator, audio opt-in/mute, hover, hotkeys 5-0, cancellation, and combat lockout verified');
+
+// v0.5.2 actual scaled touch fire control. Give a deterministic build budget
+// to exercise two mortars, a heavy gun and an archer tower in the same battle.
+el('ready').click();
+liveGame.coins=400;tick(.2);
+el('heavyCannon').click();
+assert.equal(el('heavyCannon').getAttribute('aria-pressed'),'true');
+assert.equal(el('weaponDetails').hidden,false);
+assert.match(el('weaponDetails').textContent,/Damage \d+.*Range \d+.*Manual lock/);
+point(375,225);
+assert.equal(liveGame.structures.get('12,7').type,'heavyCannon');
+assert.equal(Number(hud().wallet),315);
+el('undo').click();assert.equal(Number(hud().wallet),400);
+point(375,225);
+el('mortar').click();point(375,285);point(345,285);
+assert.equal(Number(hud().wallet),165);
+el('tower').click();point(375,345);
+assert.match(el('weaponDetails').textContent,/1 archer.*Auto infantry/);
+assert.equal(Number(hud().wallet),125);
+el('ready').click();
+assert.equal(el('weaponDetails').hidden,true);
+assert.equal(el('mortarStatus').hidden,false);
+assert.match(el('mortarStatus').textContent,/0\/2 ready.*Tap a ship/);
+liveGame.spawnQueue.length=0;
+const shipA=liveGame.spawn('scout',620,100);
+const shipB=liveGame.spawn('scout',650,415);
+shipA.hp=shipA.maxHp=1000; // keep target afloat across slow, untimed repeat taps
+const infantry=liveGame.spawn('troop',400,345);
+const fireLog=[];
+const baseFire=liveGame.fire;
+liveGame.fire=function(...args){if(args[4])fireLog.push({id:args[2].id,kind:args[5]});return baseFire.apply(this,args);};
+tick(.1);
+assert.equal(liveGame.target,null,'Archer automation must not create a cannon lock');
+assert.ok(fireLog.some(shot=>shot.kind==='arrow'&&shot.id===infantry.id),'Tower auto-fires on in-range hostile infantry');
+assert.ok(fireLog.every(shot=>shot.kind==='arrow'&&shot.id===infantry.id),'No ship shots or mortar fire while no explicit lock');
+point(shipA.x,shipA.y);
+assert.equal(liveGame.target,shipA.id);
+assert.match(el('mortarStatus').textContent,/2\/2 ready.*Tap same ship again/);
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,0,'First tap locks only');
+tick(1.1); // deliberately exceed any ordinary double-tap interval; lock remains.
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,0,'Mortars do not repeat by the simulation clock');
+assert.ok(fireLog.some(shot=>shot.kind!=='arrow'&&shot.kind!=='mortar'&&shot.id===shipA.id),'Cannons follow explicit ship lock');
+assert.ok(fireLog.every(shot=>shot.kind==='arrow'||shot.id===shipA.id),'Cannons target only the selected ship');
+touch('pointerdown',shipA.x,shipA.y);touch('pointercancel',shipA.x,shipA.y);
+drag(shipA.x,shipA.y,shipA.x-100,shipA.y);
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,0,'Cancelled and dragged repeat taps never fire');
+point(shipA.x,shipA.y);
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,1,'Repeat tap fires exactly one mortar');
+assert.match(el('mortarStatus').textContent,/1\/2 ready/);
+point(shipA.x,shipA.y);
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,2,'Next repeat tap fires the other ready mortar');
+assert.match(el('mortarStatus').textContent,/0\/2 ready.*reloading/i);
+point(shipA.x,shipA.y);
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,2,'Both cooling: repeated tap cannot fire');
+point(shipB.x,shipB.y);
+assert.equal(liveGame.target,shipB.id);
+assert.equal(fireLog.filter(shot=>shot.kind==='mortar').length,2,'Switching ship locks without firing a mortar');
+point(80,70);assert.equal(liveGame.target,null);
+liveGame.fire=baseFire;
+el('restart').click();
+assert.equal(el('mortarStatus').hidden,true);
+console.log('✓ v0.5.2 touch repeat-tap mortars, independent auto-archers, heavyweight cannon price/undo and live readiness/range verified');
 
 // v0.5 campaign DOM: enter war table, pick first mission, earn stars,
 // save only terminal successes, confirm purchases/respec, and isolate difficulty.
@@ -399,6 +461,8 @@ assert.equal(el('mission-cinder').disabled,true);
 assert.match(el('campaignProgress').textContent,/0\/12 missions/);
 el('skillsTab').click();assert.equal(el('campaignSkillView').hidden,false);
 assert.equal(el('skill-gunnery-1').disabled,true);
+assert.equal(el('skill-gunnery-heavy').disabled,true,'Heavy skill requires Gun Battery first');
+assert.match(el('skill-gunnery-heavy').textContent,/Requires Gun Battery/);
 el('missionsTab').click();
 el('ready').click();
 assert.equal(hud().phase,'BUILD');
@@ -407,7 +471,9 @@ assert.equal(el('objectiveStatus').hidden,false);
 assert.match(el('objectiveStatus').textContent,/Stage 1\/1/);
 assert.equal(liveGame.campaignMission.id,'beacon');
 assert.equal(el('cannon').disabled,true,'Starter cannons count against base limit');
-assert.equal(el('cannon').querySelector('[data-limit]').textContent,'2/2');
+assert.equal(el('cannon').querySelector('[data-limit]').textContent,'2/2 shared');
+assert.equal(el('heavyCannon').disabled,true,'Campaign heavy cannon initially locked');
+assert.match(el('heavyCannon').querySelector('[data-limit]').textContent,/Heavy.*needed/);
 assert.equal(el('mortar').disabled,true,'Mortars are skill-locked');
 assert.equal(el('trap').disabled,true);
 assert.equal(el('upgrade').disabled,true);
@@ -447,10 +513,21 @@ confirmDecision=false;el('respec').click();assert.deepEqual(JSON.parse(storage.g
 confirmDecision=true;el('respec').click();assert.deepEqual(JSON.parse(storage.get(campaignKey)).skills,[]);
 assert.equal(JSON.parse(storage.get(campaignKey)).stars.beacon,3,'Respec preserves mission progression');
 el('skill-gunnery-1').click();
+assert.equal(el('skill-gunnery-heavy').disabled,false);
+el('skill-gunnery-heavy').click();
+assert.deepEqual(JSON.parse(storage.get(campaignKey)).skills,['gunnery-1','gunnery-heavy']);
 el('missionsTab').click();el('ready').click();
 assert.equal(liveGame.campaignMission.id,'cinder');
 assert.equal(el('cannon').disabled,false,'Purchased cap increases next mission');
-assert.equal(el('cannon').querySelector('[data-limit]').textContent,'2/3');
+assert.equal(el('cannon').querySelector('[data-limit]').textContent,'2/3 shared');
+assert.equal(el('heavyCannon').disabled,false,'Heavy skill enables construction next mission');
+assert.equal(el('heavyCannon').querySelector('[data-limit]').textContent,'2/3 shared');
+el('heavyCannon').click();point(375,225);
+assert.equal(el('heavyCannon').disabled,true,'Heavy placement fills shared cap');
+assert.equal(el('cannon').disabled,true,'Standard cannons share this same cap');
+assert.equal(el('cannon').querySelector('[data-limit]').textContent,'3/3 shared');
+el('undo').click();assert.equal(el('heavyCannon').disabled,false);assert.equal(el('cannon').disabled,false);
+
 confirmDecision=false;el('restart').click();assert.equal(hud().phase,'BUILD','Cancelled abandon retains battle');
 confirmDecision=true;el('restart').click();assert.equal(hud().phase,'READY');
 assert.equal(JSON.parse(storage.get(campaignKey)).stars.cinder,undefined,'Abandon never saves progress');
@@ -464,15 +541,29 @@ assert.equal(el('mission-cinder').disabled,true);
 assert.equal(storage.has('retro-siege.campaign.v1.hard'),false);
 el('difficulty').value='normal';el('difficulty').dispatchEvent({type:'change'});
 assert.match(el('campaignProgress').textContent,/1\/12 missions/);
-assert.match(el('campaignPoints').textContent,/2 skill points/);
+assert.match(el('campaignPoints').textContent,/0 skill points/);
 // Recreate only the war-table UI from persisted storage to verify reload hydration.
 const reloaded = vm.runInContext(`mountCampaignUI({doc:document,getStorage:()=>localStorage,confirm:()=>true,initialDifficulty:'normal'})`,sandbox);
 reloaded.showHub({preferNext:true});
 assert.equal(reloaded.profile.stars.beacon,3);
 assert.equal(reloaded.unlocked.cannon,3);
+assert.equal(reloaded.unlocked.heavyCannon,true);
 assert.equal(reloaded.mission.id,'cinder');
 el('mode').value='arcade';el('mode').dispatchEvent({type:'change'});
 assert.equal(el('campaignHub').hidden,true);
 assert.equal(liveGame.campaignMission,null);
 assert.equal(hud().highscore,'420');
-console.log('✓ Campaign mode, mission gating, manual aim, cap feedback, terminal reward, purchase/respec confirms, save reload, loss/abandon and difficulty isolation verified');
+// Hydrate v0.5.0-era profile data (unchanged schema and key) with only legacy skill IDs.
+storage.set('retro-siege.campaign.v1.easy',JSON.stringify({version:1,stars:{beacon:3,cinder:3},skills:['gunnery-1','watch-1']}));
+const legacy = vm.runInContext(`mountCampaignUI({doc:document,getStorage:()=>localStorage,confirm:()=>true,initialDifficulty:'easy'})`,sandbox);
+legacy.showHub();
+assert.equal(legacy.profile.stars.beacon,3);
+assert.equal(legacy.unlocked.cannon,3);
+assert.equal(legacy.unlocked.tower,2);
+assert.equal(legacy.unlocked.towerCrew,1);
+assert.equal(legacy.unlocked.heavyCannon,false);
+el('skillsTab').click();
+el('skill-watch-range').click();el('skill-watch-reload').click();el('skill-watch-crew-2').click();
+assert.equal(legacy.unlocked.towerRange,1.25);assert.equal(legacy.unlocked.towerReload,.8);assert.equal(legacy.unlocked.towerCrew,2);
+assert.equal(legacy.profile.stars.cinder,3,'New skill purchases retain old progress');
+console.log('✓ Campaign mode, mission gating, manual aim, shared cap, terminal reward, purchase/respec confirms, old-save migration, tower perks UI, save reload, loss/abandon and difficulty isolation verified');

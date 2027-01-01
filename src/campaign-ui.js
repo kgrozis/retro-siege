@@ -3,7 +3,7 @@ import {
   KINGDOMS, MISSIONS, SKILLS, createProfile, parseProfile, serializeProfile,
   availablePoints, missionUnlocked, buySkill, resetSkills, unlockSnapshot,
   recordMissionResult, missionObjectiveLabel, skillAvailability
-} from './campaign.js?v=0.5.0';
+} from './campaign.js?v=0.5.2';
 
 const missionById = id => MISSIONS.find(m => m.id === id);
 const skillById = id => SKILLS.find(s => s.id === id);

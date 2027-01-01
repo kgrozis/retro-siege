@@ -234,7 +234,7 @@ test('enemy archers fire from range, while frigates and bombard vessels choose d
   assert.ok([...game.structures.values()].filter(s => s.hp === s.maxHp).length <= undamaged - 2, 'bombard splash damages multiple defenses');
 });
 
-test('archer towers require explicit infantry target and never use arrows on ships', () => {
+test('archer towers automatically attack nearby infantry only, independently of cannon lock', () => {
   const game = create();
   game.advance(); game.setTool('tower');
   assert.equal(game.place(10, 8), true);
@@ -242,18 +242,19 @@ test('archer towers require explicit infantry target and never use arrows on shi
   game.advance();
   game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
   const scout = game.spawn('scout', 430, 255);
-  const archer = game.spawn('archer', 420, 300);
-  const hp = archer.hp;
   game.update(.1);
   assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
   game.selectTarget(scout.x, scout.y);
   game.update(.1);
   assert.equal(game.projectiles.filter(p => p.friendly && p.kind === 'arrow').length, 0);
-  game.selectTarget(archer.x, archer.y);
+  const archer = game.spawn('archer', 420, 300);
+  const hp = archer.hp;
   game.update(.1);
   assert.ok(game.projectiles.some(p => p.friendly && p.kind === 'arrow' && p.targetId === archer.id));
+  assert.equal(game.target, scout.id);
   game.update(.5);
-  assert.ok(archer.hp < hp, 'tower arrow hits only after selecting infantry');
+  assert.ok(archer.hp < hp, 'tower arrow hits without selecting infantry');
+  assert.ok(game.projectiles.every(p => p.kind !== 'arrow' || !p.friendly || p.targetId !== scout.id));
 });
 
 test('escorted transports create credible landed invasions; focused fire can prevent them', () => {
@@ -341,7 +342,7 @@ test('out-of-range lock persists into range, and switching does not retarget in-
   game.update(.2);
   assert.equal(game.target, a.id);
   assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
-  a.x = 600;
+  a.x = 450;
   game.update(.1);
   const shell = game.projectiles.find(p => p.friendly);
   assert.ok(shell);
@@ -456,7 +457,7 @@ test('closed gate is a sturdy single-cell enemy obstacle and supports exact cons
   assert.equal(game.structures.get('10,8').hp, 80);
 });
 
-test('manual mortar strikes selected target and nearby enemies only; stale projectiles do not retarget', () => {
+test('manual repeat-tap mortar strikes nearby ships only, never auto-fires or retargets', () => {
   const game = create();
   game.structures.clear();
   game.advance();
@@ -468,14 +469,25 @@ test('manual mortar strikes selected target and nearby enemies only; stale proje
   const target = game.spawn('scout', 520, 240);
   const nearby = game.spawn('scout', 545, 265);
   const distant = game.spawn('scout', 550, 400);
+  const infantry = game.spawn('troop', 530, 255);
   game.update(.1);
   assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
   game.selectTarget(target.x, target.y);
+  game.update(.1);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  assert.equal(game.mortarStatus().ready, 1);
+  game.selectTarget(target.x, target.y);
+  assert.equal(game.projectiles.filter(p => p.friendly && p.kind === 'mortar').length, 1);
+  assert.equal(game.mortarStatus().ready, 0);
   game.update(.7);
   assert.equal(target.hp, target.maxHp - 36);
   assert.equal(nearby.hp, nearby.maxHp - Math.ceil(36 * .45));
   assert.equal(distant.hp, distant.maxHp);
-  game.update(2.7);
+  assert.equal(infantry.hp, infantry.maxHp);
+  game.update(3);
+  assert.equal(game.projectiles.filter(p => p.friendly).length, 0);
+  assert.equal(game.mortarStatus().ready, 1);
+  game.selectTarget(target.x, target.y);
   const shell = game.projectiles.find(p => p.friendly && p.kind === 'mortar');
   assert.ok(shell);
   game.damageEnemy(target, 1000);
@@ -1099,4 +1111,160 @@ test('campaign objectives support survival and fortress HP; first mission can be
   hpMission.completeWave();
   assert.equal(hpMission.missionResult.fortHp, 85);
   assert.equal(hpMission.missionResult.stars, 3);
+});
+
+test('heavy cannon is stronger and longer-range but slower, shares campaign cannon capacity and requires skill', () => {
+  const arcade = create();
+  arcade.advance();
+  assert.equal(arcade.setTool('heavyCannon'), true);
+  assert.equal(arcade.place(10, 5), true);
+  assert.equal(arcade.coins, 180 - COST.heavyCannon);
+  assert.equal(arcade.structures.get('10,5').maxHp, 72);
+  assert.equal(arcade.undo(), true);
+  assert.equal(arcade.coins, 180);
+
+  const base = mission();
+  base.advance();
+  assert.equal(base.buildAvailability('heavyCannon').ok, false);
+  assert.equal(base.setTool('heavyCannon'), false);
+  base.tool = 'heavyCannon';
+  assert.equal(base.place(10, 5), false);
+  assert.equal(base.coins, 180);
+
+  const skilled = mission('beacon', { ...BASE_UNLOCKS, heavyCannon: true, cannon: 3, cannonRange: 1.18 });
+  skilled.advance();
+  assert.equal(skilled.buildAvailability('heavyCannon').ok, true);
+  assert.equal(skilled.setTool('heavyCannon'), true);
+  assert.equal(skilled.place(10, 5), true);
+  for (const tool of ['heavyCannon', 'cannon']) {
+    const availability = skilled.buildAvailability(tool);
+    assert.equal(availability.ok, false);
+    assert.equal(availability.count, 3);
+    assert.equal(availability.cap, 3);
+  }
+  assert.equal(skilled.undo(), true);
+  assert.equal(skilled.buildAvailability('cannon').ok, true);
+  assert.equal(skilled.place(10, 5), true);
+  skilled.damageStructure(skilled.structures.get('10,5'), 999);
+  assert.equal(skilled.buildAvailability('cannon').ok, true);
+  assert.equal(skilled.setTool('cannon'), true);
+  assert.equal(skilled.place(10, 5), true);
+  assert.equal(skilled.buildAvailability('heavyCannon').ok, false);
+  assert.equal(skilled.effectiveWeaponStats({type:'cannon'}).range, 600 * 1.18);
+  const heavy = skilled.effectiveWeaponStats({type:'heavyCannon'});
+  assert.equal(heavy.range, 825);
+  assert.ok(heavy.reload > skilled.effectiveWeaponStats({type:'cannon'}).reload);
+  assert.ok(heavy.damage > skilled.effectiveWeaponStats({type:'cannon'}).damage);
+});
+
+test('manual cannons obey their individual range for land and sea, and never acquire targets automatically', () => {
+  const game = create();
+  game.structures.clear();
+  const regular = game.addStructure('cannon', 1, 1);
+  const heavy = game.addStructure('heavyCannon', 1, 2);
+  game.advance(); game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const target = game.spawn('scout', 700, 160);
+  game.updateWeapons(.1);
+  assert.equal(game.projectiles.length, 0);
+  assert.deepEqual(game.weaponCoverage(target), { compatible: 2, inRange: 1 });
+  game.selectTarget(target.x, target.y);
+  game.updateWeapons(.01);
+  assert.equal(game.projectiles.length, 1);
+  assert.equal(game.projectiles[0].damage, game.effectiveWeaponStats(heavy).damage);
+  assert.equal(regular.cooldown, 0);
+  assert.ok(heavy.cooldown > 0);
+  target.x = 500;
+  game.updateWeapons(.01);
+  assert.equal(game.projectiles.length, 2);
+  assert.equal(game.projectiles[1].damage, game.effectiveWeaponStats(regular).damage);
+  assert.ok(game.projectiles.every(p => p.targetId === target.id));
+  const troop = game.spawn('troop', 320, 160);
+  regular.cooldown = 0; heavy.cooldown = 0;
+  game.selectTarget(troop.x, troop.y);
+  game.updateWeapons(.01);
+  assert.equal(game.projectiles.length, 4);
+  assert.ok(game.projectiles.slice(-2).every(p => p.targetId === troop.id));
+  assert.equal(game.target, troop.id);
+});
+
+test('one mortar per repeat tap, no queued strikes when cooling or out of range, switch and blank taps reset repeat; paused taps do nothing', () => {
+  const game = create();
+  game.structures.clear();
+  const far = game.addStructure('mortar', 1, 1);
+  const near = game.addStructure('mortar', 10, 8);
+  game.advance(); game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  const boss = game.spawn('boss', 950, 465);
+  const scout = game.spawn('scout', 650, 100);
+  const troop = game.spawn('troop', 340, 270);
+  const count = () => game.projectiles.filter(p => p.friendly && p.kind === 'mortar').length;
+  assert.equal(game.mortarStatus().ready, 0);
+  game.selectTarget(boss.x, boss.y);
+  assert.equal(count(), 0);
+  assert.deepEqual(game.mortarStatus(), { ready: 1, total: 2, inRange: 1, reason: 'Tap ship again to fire one mortar' });
+  game.selectTarget(boss.x, boss.y);
+  assert.equal(count(), 1);
+  assert.ok(near.cooldown > 0);
+  assert.equal(far.cooldown, 0);
+  game.selectTarget(boss.x, boss.y);
+  assert.equal(count(), 1);
+  boss.x = 850;
+  game.updateWeapons(.1);
+  assert.equal(count(), 1); // previously out-of-range mortar does not queue a shot.
+  game.selectTarget(boss.x, boss.y);
+  assert.equal(count(), 2);
+  assert.ok(far.cooldown > 0);
+  game.updateWeapons(4);
+  assert.equal(count(), 2); // previously cooling mortars do not auto-fire.
+  game.selectTarget(scout.x, scout.y);
+  assert.equal(count(), 2); // switch is a lock, not a shot.
+  game.selectTarget(scout.x, scout.y);
+  assert.equal(count(), 3);
+  game.selectTarget(scout.x, scout.y);
+  assert.equal(count(), 4);
+  game.selectTarget(scout.x, scout.y);
+  assert.equal(count(), 4); // both spent.
+  game.updateWeapons(4);
+  game.togglePause();
+  assert.equal(game.selectTarget(scout.x, scout.y), false);
+  assert.equal(count(), 4);
+  game.togglePause();
+  game.selectTarget(20, 20);
+  game.selectTarget(scout.x, scout.y);
+  assert.equal(count(), 4);
+  game.selectTarget(troop.x, troop.y);
+  game.selectTarget(troop.x, troop.y);
+  assert.equal(count(), 4);
+  assert.equal(game.mortarStatus().ready, 0);
+  assert.equal(game.mortarStatus().inRange, 0);
+});
+
+test('skilled tower archers use modified range/reload, separate cooldowns, and spread arrows across infantry', () => {
+  const game = mission('beacon', { ...BASE_UNLOCKS, towerRange: 1.25, towerReload: .8, towerCrew: 3 });
+  game.structures.clear();
+  const tower = game.addStructure('tower', 5, 5);
+  const cannon = game.addStructure('cannon', 3, 5);
+  game.advance(); game.advance();
+  game.spawnQueue = [{ at: 999, type: 'scout', y: 100 }];
+  assert.deepEqual(game.effectiveWeaponStats(tower), { range: 212.5, damage: 13, reload: .85 * .8, kind: 'arrow', crew: 3 });
+  assert.deepEqual(tower.crewCooldowns, [0, 0, 0]);
+  const enemies = [game.spawn('troop', 360, 165), game.spawn('shield', 340, 250), game.spawn('archer', 340, 80)];
+  const ship = game.spawn('scout', 500, 165);
+  const far = game.spawn('crossbow', 400, 165);
+  game.updateWeapons(.01);
+  assert.equal(game.target, null);
+  assert.equal(game.projectiles.length, 3);
+  assert.deepEqual(new Set(game.projectiles.map(p => p.targetId)), new Set(enemies.map(e => e.id)));
+  assert.ok(game.projectiles.every(p => p.kind === 'arrow'));
+  assert.equal(cannon.cooldown, 0);
+  assert.ok(tower.crewCooldowns.every(c => c === .85 * .8));
+  tower.crewCooldowns[1] = .1;
+  game.selectTarget(ship.x, ship.y);
+  game.updateWeapons(.2);
+  assert.equal(game.projectiles.filter(p => p.kind === 'arrow').length, 4);
+  assert.equal(game.projectiles.filter(p => p.kind === 'shell' && p.targetId === ship.id).length, 1);
+  assert.ok(tower.crewCooldowns[1] > tower.crewCooldowns[0]);
+  assert.equal(game.target, ship.id);
+  assert.ok(game.projectiles.every(p => p.kind !== 'arrow' || (p.targetId !== ship.id && p.targetId !== far.id)));
 });
