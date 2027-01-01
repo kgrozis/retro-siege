@@ -2,13 +2,13 @@
  * Retro Siege — original mobile-first coastal-defense game.
  * The model uses world-space units and seconds, independent from rendering.
  */
-import { BASE_UNLOCKS, CAMPAIGN_MAPS, CLASSIC_MAP_IDS } from './campaign.js?v=0.5.0';
+import { BASE_UNLOCKS, CAMPAIGN_MAPS, CLASSIC_MAP_IDS } from './campaign.js?v=0.5.2';
 
 export const WIDTH = 960;
 export const HEIGHT = 540;
 export const CELL = 30;
 export const FORT = Object.freeze({ x: 174, y: 270, hp: 100 });
-export const COST = Object.freeze({ wallCell: 10, wall: 20, wallSingle: 10, wallCorner: 30, cannon: 55, tower: 40, upgrade: 15, gate: 25, toggleGate: 0, mortar: 75, trap: 20, repair: 10, fortRepair: 20 });
+export const COST = Object.freeze({ wallCell: 10, wall: 20, wallSingle: 10, wallCorner: 30, cannon: 55, heavyCannon: 85, tower: 40, upgrade: 15, gate: 25, toggleGate: 0, mortar: 75, trap: 20, repair: 10, fortRepair: 20 });
 // Reusable fortification modules: every occupied cell costs the same.
 const wallShape = (label, rotations, offsets) => Object.freeze({
   label, rotations, offsets: Object.freeze(offsets.map(p => Object.freeze(p))),
@@ -82,11 +82,12 @@ export const ENEMY_TYPES = Object.freeze({
 });
 export const typeData = ENEMY_TYPES;
 export const isInfantry = e => typeData[e.type]?.role === 'infantry';
-const names = { wall: 'Wall', fortified: 'Fortified wall', gate: 'Gate', cannon: 'Cannon', tower: 'Archer tower', mortar: 'Mortar', trap: 'Spike trap' };
+const names = { wall: 'Wall', fortified: 'Fortified wall', gate: 'Gate', cannon: 'Cannon', heavyCannon: 'Heavy cannon', tower: 'Archer tower', mortar: 'Mortar', trap: 'Spike trap' };
 const isBarrier = s => ['wall', 'fortified', 'gate'].includes(s.type);
 const isBlocking = s => s.type !== 'trap' && !(s.type === 'gate' && s.open);
 export const weaponStats = Object.freeze({
-  cannon: { range: 800, damage: 22, reload: 1.45, kind: 'shell' },
+  cannon: { range: 600, damage: 22, reload: 1.45, kind: 'shell' },
+  heavyCannon: { range: 825, damage: 37, reload: 2.15, kind: 'shell' },
   tower: { range: 170, damage: 13, reload: .85, kind: 'arrow' },
   mortar: { range: 930, damage: 36, reload: 3.1, kind: 'mortar' },
 });
@@ -121,7 +122,7 @@ export function squadForWave(wave) {
 }
 export const fortCell = (c, r) => c >= 4 && c <= 7 && r >= 7 && r <= 10;
 
-const buildTypes = ['wall', 'cannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap'];
+const buildTypes = ['wall', 'cannon', 'heavyCannon', 'tower', 'repair', 'upgrade', 'gate', 'toggleGate', 'mortar', 'trap'];
 const objectiveTypes = ['survive', 'shipsSunk', 'landings', 'fortHp', 'bossSunk'];
 const reportFields = ['shipsSunk', 'infantryDefeated', 'fortDamage', 'defenseDamage', 'damageTaken', 'goldEarned', 'landings', 'bossSunk', 'bossRetreated'];
 const validMission = m => m && typeof m.id === 'string' && m.id.length > 0
@@ -130,10 +131,16 @@ const validMission = m => m && typeof m.id === 'string' && m.id.length > 0
   && Number.isInteger(m.waveCount) && m.waveCount >= 1
   && objectiveTypes.includes(m.objective?.type) && Number.isFinite(m.objective.target) && m.objective.target >= 0;
 const snapshotMission = m => Object.freeze({ ...m, objective: Object.freeze({ ...m.objective }) });
+const isCannon = s => s.type === 'cannon' || s.type === 'heavyCannon';
 const snapshotUnlocks = unlocks => Object.freeze(Object.fromEntries(
-  Object.entries(BASE_UNLOCKS).map(([k, v]) => [k, typeof v === 'number'
-    ? Number.isInteger(unlocks?.[k]) && unlocks[k] >= v ? unlocks[k] : v
-    : unlocks?.[k] === true]),
+  Object.entries(BASE_UNLOCKS).map(([k, v]) => {
+    const value = unlocks?.[k];
+    if (typeof v === 'boolean') return [k, value === true];
+    if (['cannonRange', 'towerRange'].includes(k)) return [k, Number.isFinite(value) && value >= 1 ? value : v];
+    if (k === 'towerReload') return [k, Number.isFinite(value) && value > 0 && value <= 1 ? value : v];
+    if (k === 'towerCrew') return [k, Number.isInteger(value) && value >= 1 && value <= 3 ? value : v];
+    return [k, Number.isInteger(value) && value >= v ? value : v];
+  }),
 ));
 
 export class SiegeGame {
@@ -193,9 +200,10 @@ export class SiegeGame {
   }
 
   addStructure(type, c, r) {
-    const maxHp = ({ wall: 46, fortified: 80, gate: this.unlocks?.reinforcedGate ? 115 : 85, tower: 41, cannon: 58, mortar: 58, trap: 1 })[type];
+    const maxHp = ({ wall: 46, fortified: 80, gate: this.unlocks?.reinforcedGate ? 115 : 85, tower: 41, cannon: 58, heavyCannon: 72, mortar: 58, trap: 1 })[type];
     const item = { ...center(c, r), type, col: c, row: r, hp: maxHp, maxHp, cooldown: 0, angle: 0 };
     if (type === 'gate') item.open = false;
+    if (type === 'tower') item.crewCooldowns = Array(this.effectiveWeaponStats(item).crew).fill(0);
     this.structures.set(key(c, r), item);
     return item;
   }
@@ -346,7 +354,7 @@ export class SiegeGame {
     this.say(this.campaignMission ? (this.buildAvailability('cannon').ok
       ? 'Strengthen defenses within your skill limits. Choose a balanced battery.'
       : 'Starter cannons count toward capacity. Build walls and towers; earn skills for more guns.')
-      : this.wave === 1 ? 'Build walls between the fortress and sea. Add cannons to strengthen your guns.' : 'Reinforce your defenses. Archer towers shoot selected landed troops.', 5);
+      : this.wave === 1 ? 'Build walls between the fortress and sea. Add cannons to strengthen your guns.' : 'Reinforce your defenses. Archer towers automatically defend against landed troops.', 5);
   }
 
   startCombat() {
@@ -359,7 +367,7 @@ export class SiegeGame {
     this.history.length = 0;
     this.startReport();
     this.spawnQueue = this.fleetSchedule();
-    this.say('Tap an enemy to aim. Retarget after each kill; towers hit infantry only.', 5);
+    this.say('Tap an enemy to aim cannons; tap the same ship again for one mortar. Towers auto-fire at infantry.', 5);
     return true;
   }
 
@@ -375,10 +383,13 @@ export class SiegeGame {
   buildAvailability(tool) {
     if (!buildTypes.includes(tool)) return { ok: false, reason: 'Unknown defense' };
     if (!this.unlocks) return { ok: true, reason: '' };
-    if (['cannon', 'tower', 'mortar'].includes(tool)) {
-      const cap = this.unlocks[tool], count = [...this.structures.values()].filter(s => s.type === tool && s.hp > 0).length;
+    if (['cannon', 'heavyCannon', 'tower', 'mortar'].includes(tool)) {
+      const shared = isCannon({ type: tool });
+      const cap = this.unlocks[shared ? 'cannon' : tool];
+      const count = [...this.structures.values()].filter(s => (shared ? isCannon(s) : s.type === tool) && s.hp > 0).length;
+      if (tool === 'heavyCannon' && !this.unlocks.heavyCannon) return { ok: false, count, cap, reason: 'Heavy cannon locked — learn its skill.' };
       const ok = count < cap;
-      return { ok, count, cap, reason: ok ? '' : cap === 0 ? names[tool] + ' locked — learn its skill.' : names[tool] + ' capacity reached (' + count + '/' + cap + ').' };
+      return { ok, count, cap, reason: ok ? '' : cap === 0 ? names[tool] + ' locked — learn its skill.' : (shared ? 'Shared cannon' : names[tool]) + ' capacity reached (' + count + '/' + cap + ').' };
     }
     const flag = { upgrade: 'fortifiedWall', trap: 'spikeTrap' }[tool];
     if (flag && !this.unlocks[flag]) return { ok: false, reason: (names[tool] ?? (tool === 'upgrade' ? 'Fortified wall' : 'Gate toggle')) + ' locked — learn its skill.' };
@@ -396,12 +407,13 @@ export class SiegeGame {
 
   toolHint() {
     if (this.tool === 'wall') return 'Wall ' + WALL_SHAPES[this.piece].label + ': ' + this.buildCost() + ' gold. Drag to position; Piece and Rotate change shape.';
-    if (this.tool === 'cannon') return 'Cannon: 55 gold. Place on inland ground; tap enemies to focus fire.';
-    if (this.tool === 'tower') return 'Archer tower: 40 gold. Shoots selected infantry in range, not ships.';
+    if (this.tool === 'cannon') return 'Cannon: 55 gold. Tap enemies in range to focus fire on land or sea.';
+    if (this.tool === 'heavyCannon') return 'Heavy cannon: 85 gold. Longer range, harder hits, slower reload; shares cannon capacity.';
+    if (this.tool === 'tower') return 'Archer tower: 40 gold. Automatically shoots nearby enemy infantry, never ships.';
     if (this.tool === 'upgrade') return 'Fortify: 15 gold. Reinforce a wall to 80 HP and resist sapper strikes.';
     if (this.tool === 'gate') return 'Gate: 25 gold. Starts closed; use Gate toggle to open or close.' + (this.unlocks?.reinforcedGate ? ' Reinforced: 115 HP.' : '');
     if (this.tool === 'toggleGate') return 'Tap a gate to open or close it, free. Open gates let enemies and shells through.';
-    if (this.tool === 'mortar') return 'Mortar: 75 gold. Long-range manual targeting, splash hits nearby enemies.';
+    if (this.tool === 'mortar') return 'Mortar: 75 gold. Tap a selected ship again to launch one shot. Never targets land.';
     if (this.tool === 'trap') return 'Spike trap: 20 gold. Single-use, triggers when infantry touch it.';
     return 'Repair: 10 gold (fortress: 20). Tap a damaged structure.' + (this.unlocks?.repairBonus ? ' Skilled repairs restore +10 HP.' : '');
   }
@@ -607,16 +619,54 @@ export class SiegeGame {
     return this.enemies.find(e => e.id === this.target && e.hp > 0) ?? null;
   }
 
+  effectiveWeaponStats(structure) {
+    const weapon = weaponStats[structure?.type];
+    if (!weapon) return null;
+    const cannon = structure.type === 'cannon', tower = structure.type === 'tower';
+    return { ...weapon,
+      range: weapon.range * (cannon ? this.unlocks?.cannonRange ?? 1 : tower ? this.unlocks?.towerRange ?? 1 : 1),
+      reload: weapon.reload * (tower ? this.unlocks?.towerReload ?? 1 : 1),
+      crew: tower ? this.unlocks?.towerCrew ?? 1 : 1,
+    };
+  }
+
   weaponCoverage(target) {
     if (!target) return { compatible: 0, inRange: 0 };
     let compatible = 0, inRange = 0;
     for (const s of this.structures.values()) {
-      const weapon = weaponStats[s.type];
-      if (!weapon || s.hp <= 0 || (s.type === 'tower' && !isInfantry(target))) continue;
+      if (!isCannon(s) || s.hp <= 0) continue;
       compatible++;
-      if (distance(s, target) < weapon.range) inRange++;
+      if (distance(s, target) <= this.effectiveWeaponStats(s).range) inRange++;
     }
     return { compatible, inRange };
+  }
+
+  mortarCandidates(target) {
+    if (!target || target.hp <= 0 || isInfantry(target)) return [];
+    return [...this.structures.values()].filter(s => s.type === 'mortar' && s.hp > 0 && distance(s, target) <= this.effectiveWeaponStats(s).range)
+      .sort((a, b) => distance(a, target) - distance(b, target));
+  }
+
+  mortarStatus(target = this.lockedTarget()) {
+    const total = [...this.structures.values()].filter(s => s.type === 'mortar' && s.hp > 0).length;
+    const candidates = this.mortarCandidates(target);
+    const ready = candidates.filter(s => s.cooldown <= 0).length;
+    const reason = !total ? 'No mortars built' : !target || target.hp <= 0 ? 'Tap a ship to aim'
+      : isInfantry(target) ? 'Mortars strike ships only' : !candidates.length ? 'Mortars out of range'
+      : !ready ? 'Mortars reloading' : 'Tap ship again to fire one mortar';
+    return { ready, total, inRange: candidates.length, reason };
+  }
+
+  fireSelectedMortar(target) {
+    // Called only for a repeated explicit tap, never by the simulation clock.
+    if (this.phase !== 'combat' || this.paused || target?.id !== this.target) return false;
+    const s = this.mortarCandidates(target).find(s => s.cooldown <= 0);
+    if (!s) return false;
+    const weapon = this.effectiveWeaponStats(s);
+    s.angle = Math.atan2(target.y - s.y, target.x - s.x);
+    this.fire(s.x + Math.cos(s.angle) * 17, s.y + Math.sin(s.angle) * 17, target, weapon.damage, true, weapon.kind);
+    s.cooldown = weapon.reload;
+    return true;
   }
 
   selectTarget(x, y) {
@@ -628,13 +678,18 @@ export class SiegeGame {
       this.clearTarget('No target selected. Tap an enemy to aim.');
       return false;
     }
+    const repeat = this.target === nearest.id;
     this.target = nearest.id;
     this.aimed = true;
+    const name = nearest.name ?? typeData[nearest.type].label;
     const coverage = this.weaponCoverage(nearest);
-    this.say((nearest.name ?? typeData[nearest.type].label) + (coverage.compatible === 0
-      ? ' selected — no compatible weapons.'
-      : coverage.inRange === 0 ? ' selected — out of range. Lock held.'
-      : ' targeted. Tap another enemy to switch.'), 2.1);
+    const mortar = this.mortarStatus(nearest);
+    if (repeat && this.fireSelectedMortar(nearest)) this.say('Mortar launched at ' + name + '!', 2.1);
+    else if (repeat && mortar.total) this.say(mortar.reason + '.', 2.1);
+    else this.say(name + (coverage.compatible === 0
+      ? ' selected — no cannons available.'
+      : coverage.inRange === 0 ? ' selected — cannons out of range. Lock held.'
+      : ' targeted.') + (!isInfantry(nearest) && mortar.total ? ' Tap again for a mortar.' : ''), 2.1);
     return true;
   }
 
@@ -1012,7 +1067,7 @@ export class SiegeGame {
           p.life = 0;
           if (p.kind === 'mortar') {
             for (const other of this.enemies) {
-              if (other !== e && other.hp > 0 && distance(e, other) <= 58) this.damageEnemy(other, Math.ceil(p.damage * .45), 'mortar');
+              if (other !== e && other.hp > 0 && !isInfantry(other) && distance(e, other) <= 58) this.damageEnemy(other, Math.ceil(p.damage * .45), 'mortar');
             }
             this.burst(e.x, e.y, '#e9cb9c', 26);
           }
@@ -1068,6 +1123,46 @@ export class SiegeGame {
     }
   }
 
+  updateWeapons(dt, target = this.chooseTarget()) {
+    if (this.phase !== 'combat' || this.paused) return;
+    // Crew members cool independently. Count arrows already airborne to spread volleys
+    // across available ground targets without modifying the player's manual lock.
+    const infantry = this.enemies.filter(e => e.hp > 0 && isInfantry(e));
+    const arrowCounts = new Map();
+    for (const p of this.projectiles) if (p.friendly && p.kind === 'arrow' && p.life > 0) {
+      arrowCounts.set(p.targetId, (arrowCounts.get(p.targetId) || 0) + 1);
+    }
+    for (const s of this.structures.values()) {
+      const weapon = this.effectiveWeaponStats(s);
+      if (!weapon || s.hp <= 0) continue;
+      s.cooldown = Math.max(0, s.cooldown - dt);
+      if (s.type === 'tower') {
+        const candidates = infantry.filter(e => distance(s, e) <= weapon.range);
+        if (!s.crewCooldowns || s.crewCooldowns.length !== weapon.crew) s.crewCooldowns = Array(weapon.crew).fill(0);
+        for (let i = 0; i < weapon.crew; i++) {
+          s.crewCooldowns[i] = Math.max(0, s.crewCooldowns[i] - dt);
+          if (s.crewCooldowns[i] > 0 || !candidates.length) continue;
+          const enemy = candidates.slice().sort((a, b) => (arrowCounts.get(a.id) || 0) - (arrowCounts.get(b.id) || 0)
+            || distance(s, a) - distance(s, b) || a.id - b.id)[0];
+          s.angle = Math.atan2(enemy.y - s.y, enemy.x - s.x);
+          const offset = (i - (weapon.crew - 1) / 2) * 6;
+          this.fire(s.x + Math.cos(s.angle) * 12 - Math.sin(s.angle) * offset,
+            s.y + Math.sin(s.angle) * 12 + Math.cos(s.angle) * offset, enemy, weapon.damage, true, 'arrow');
+          arrowCounts.set(enemy.id, (arrowCounts.get(enemy.id) || 0) + 1);
+          s.crewCooldowns[i] = weapon.reload;
+        }
+        s.cooldown = Math.min(...s.crewCooldowns);
+      } else if (isCannon(s) && target) {
+        s.angle = Math.atan2(target.y - s.y, target.x - s.x);
+        if (s.cooldown <= 0 && distance(s, target) <= weapon.range) {
+          this.fire(s.x + Math.cos(s.angle) * 17, s.y + Math.sin(s.angle) * 17, target, weapon.damage, true, weapon.kind);
+          s.cooldown = weapon.reload;
+        }
+      }
+      // Mortars only cool here; they never launch without an explicit repeat tap.
+    }
+  }
+
   step(dt) {
     this.time = Math.max(0, this.time - dt);
     this.messageTime = Math.max(0, this.messageTime - dt);
@@ -1091,18 +1186,7 @@ export class SiegeGame {
     this.updateEnemies(dt);
     if (this.phase === 'lost') return;
     const target = this.chooseTarget();
-    for (const s of this.structures.values()) {
-      const weapon = weaponStats[s.type];
-      if (!weapon) continue;
-      s.cooldown = Math.max(0, s.cooldown - dt);
-      // Every weapon obeys the same explicit player-selected target; towers cannot shoot ships.
-      if (!target || (s.type === 'tower' && !isInfantry(target))) continue;
-      s.angle = Math.atan2(target.y - s.y, target.x - s.x);
-      if (s.cooldown <= 0 && distance(s, target) < weapon.range) {
-        this.fire(s.x + Math.cos(s.angle) * 17, s.y + Math.sin(s.angle) * 17, target, weapon.damage, true, weapon.kind);
-        s.cooldown = weapon.reload;
-      }
-    }
+    this.updateWeapons(dt, target);
     this.updateShots(dt);
     if (this.phase === 'lost') return;
     if (this.time <= .00001 || (!this.spawnQueue.length && !this.enemies.length)) this.completeWave();

@@ -59,7 +59,7 @@ export const SKILLS = frozen([
   skill('gunnery-1','Gunnery','Gun Battery','Raise active cannon limit from 2 to 3.',1,[],{cannon:3}),
   skill('gunnery-2','Gunnery','Grand Battery','Raise active cannon limit to 4.',3,['gunnery-1'],{cannon:4}),
   skill('gunnery-3','Gunnery','Master Gunner','Raise active cannon limit to 6.',5,['gunnery-2'],{cannon:6}),
-  skill('siege-1','Siegeworks','Mortar Foundry','Unlock one manually aimed mortar.',1,[],{mortar:1}),
+  skill('siege-1','Siegeworks','Mortar Foundry','Unlock one mortar; tap a locked ship again to fire.',1,[],{mortar:1}),
   skill('siege-2','Siegeworks','Siege Battery','Raise active mortar limit to 2.',3,['siege-1'],{mortar:2}),
   skill('siege-3','Siegeworks','Siege Master','Raise active mortar limit to 3.',5,['siege-2'],{mortar:3}),
   skill('watch-1','Coastal Watch','Lookout Corps','Raise active archer tower limit from 1 to 2.',1,[],{tower:2}),
@@ -69,9 +69,17 @@ export const SKILLS = frozen([
   skill('engineering-2','Engineering','Field Traps','Unlock single-use spike traps.',2,['engineering-1'],{spikeTrap:true}),
   skill('engineering-3','Engineering','Reinforced Gates','Improve new gate durability.',3,['engineering-2'],{reinforcedGate:true}),
   skill('engineering-4','Engineering','Master Mason','Repair 10 additional HP per action.',4,['engineering-3'],{repairBonus:true}),
+  // Append new nodes after the original graph to preserve v0.5 save normalization.
+  skill('gunnery-heavy','Gunnery','Heavy Cannon','Unlock a heavier, longer-range cannon that shares the active cannon limit.',2,['gunnery-1'],{heavyCannon:true}),
+  skill('gunnery-range','Gunnery','Long Barrels','Increase standard cannon range by 18%.',1,['gunnery-1'],{cannonRange:1.18}),
+  skill('watch-range','Coastal Watch','Far-Sight','Increase automatic archer range by 25%.',1,['watch-1'],{towerRange:1.25}),
+  skill('watch-reload','Coastal Watch','Rapid Volley','Reduce each archer’s reload time by 20%.',1,['watch-1'],{towerReload:0.8}),
+  skill('watch-crew-2','Coastal Watch','Twin Archers','Staff each tower with two independently aiming archers.',2,['watch-1'],{towerCrew:2}),
+  skill('watch-crew-3','Coastal Watch','Triple Archers','Staff each tower with three independently aiming archers.',3,['watch-crew-2','watch-2'],{towerCrew:3}),
 ]);
 export const BASE_UNLOCKS = frozen({
   cannon:2, mortar:0, tower:1, fortifiedWall:false, spikeTrap:false, reinforcedGate:false, repairBonus:false,
+  heavyCannon:false, cannonRange:1, towerRange:1, towerReload:1, towerCrew:1,
 });
 const missionIndex = id => MISSIONS.findIndex(m => m.id === id);
 const bySkill = new Map(SKILLS.map(s => [s.id,s]));

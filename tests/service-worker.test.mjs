@@ -81,12 +81,12 @@ test('installs both identical shells and versioned core files atomically; no aut
   assert.equal(app.skipped(),0);
 });
 test('refuses mismatched releases or divergent index/play shells without deleting active predecessor', async () => {
-  for (const options of [{shellRelease:'0.4.0'},{playMarkup:markup+'<!-- different bytes -->'},{playMarkup:markup.replace(`game.js?v=${release}`,'game.js?v=0.3.0')}]) {
+  for (const options of [{shellRelease:'0.5.0'},{playMarkup:markup+'<!-- different bytes -->'},{playMarkup:markup.replace(`game.js?v=${release}`,'game.js?v=0.3.0')}]) {
     const app = harness(options);
-    app.stores.set('retro-siege-v0.4.0',new Map());
+    app.stores.set('retro-siege-v0.5.0',new Map());
     await assert.rejects(app.dispatch('install'),/release shell is not yet available or inconsistent/);
     assert.equal(app.stores.has(current),false);
-    assert.equal(app.stores.has('retro-siege-v0.4.0'),true);
+    assert.equal(app.stores.has('retro-siege-v0.5.0'),true);
   }
 });
 test('only explicit activation message invokes skipWaiting; release query replies', async () => {
@@ -103,11 +103,11 @@ test('only explicit activation message invokes skipWaiting; release query replie
 test('activation drops prior Retro Siege caches but preserves unrelated cache', async () => {
   const app = harness();
   await app.dispatch('install');
-  for(const version of ['0.1.0','0.2.0','0.3.0','0.3.2','0.4.0']) app.stores.set('retro-siege-v'+version,new Map());
+  for(const version of ['0.1.0','0.2.0','0.3.0','0.3.2','0.4.0','0.5.0','0.5.1']) app.stores.set('retro-siege-v'+version,new Map());
   app.stores.set('retro-flag-v1.0.0',new Map());
   await app.dispatch('activate');
   assert.equal(app.stores.has(current),true);
-  for(const version of ['0.1.0','0.2.0','0.3.0','0.3.2','0.4.0']) assert.equal(app.stores.has('retro-siege-v'+version),false);
+  for(const version of ['0.1.0','0.2.0','0.3.0','0.3.2','0.4.0','0.5.0','0.5.1']) assert.equal(app.stores.has('retro-siege-v'+version),false);
   assert.equal(app.stores.has('retro-flag-v1.0.0'),true);
   assert.equal(app.claimed(),true);
 });
@@ -145,6 +145,7 @@ test('play recovery falls back to verified pinned shell when offline, stale, mal
     {networkError:true},
     {networkMarkup:'<html>Not a release</html>'},
     {networkMarkup:markupFor('0.3.2')},
+    {networkMarkup:markupFor('0.5.1')},
     {networkMarkup:markupFor('9.0.0').replace('game.js?v=9.0.0','game.js?v=0.3.0')},
     {networkMarkup:markup+'<!-- changed same-release markup -->'}
   ]) {

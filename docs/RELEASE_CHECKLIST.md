@@ -1,6 +1,38 @@
-# Release Checklist — v0.5 Conquest Campaign
+# Release Checklist — v0.5.2 Fire Control + Arsenal Mastery
 
-**Candidate status:** Local candidate PASS. Independent gameplay, progression, scaled touch and cache tests and production build passed. CI, Pages and real browser/device verification pending. v0.4 remains the verified hosted prototype.
+**Candidate status:** Combined v0.5.1/v0.5.2 local candidate; v0.5.0 verified live. Local automated and independent QA pass; CI and deployment pending. Actual iOS separate.
+
+**Local evidence:** 64/64 tests, four simulated touch smoke flows, valid old-save migration (7,200 combinations), 72 independent full campaign trials with four viable routes, static build and exact shell parity. See [development status](DEVELOPMENT_STATUS.md). 108 idle-combat and 27 Arcade trials passed weapon integrity; all five blocked optimized Hard missions cleared after respec. Real iOS and CI/Pages confirmation remain open.
+
+## Fire control
+
+- [x] Each standard/heavy cannon respects individual effective reach, explicit hostile ship/ground lock; no auto aim/switch or in-flight retarget.
+- [x] First tap no mortar; distinct repeat same live ship orders one ready eligible in-range mortar; no ground, cooldown, out-of-range, queued or automatic shots.
+- [x] No mortar triggered by drag/cancel/pointer duplication, pause/defeat, invalid/changed target or build/phase transition. Keep valid cannon lock.
+- [x] Towers alone autonomously choose in-range living hostile infantry; no ship, friendly, dead unit, pause or noncombat action. Independent crews and spread, deterministic tie priority.
+- [x] Standard/heavy gun cost/reach/reload/distinct sprite, shared cannon cap, range/repair/undo/cap/destruction correct. Arcade not skill-gated.
+- [x] Archer range/reload/crew multipliers effective; crew independent cooldown and valid target spread, one tower slot, no unlimited projectiles.
+
+## Progression, balance and UX
+
+- [x] Old v0.5.0 save preserves earned stars, all valid owned skill IDs, sequential unlock and local difficulty profiles; migration idempotent, no forced respec or duplicate points.
+- [x] New nodes, costs/prereqs and legitimate point economy with explicit confirmed between-mission purchases/respec; no active battle mutation or Arcade gating.
+- [x] Touch-only feedback for locked target/range, ready/cooling mortar, automatic arc/crew and shared capacity; scale/gesture regression.
+- [x] Independent seeded all-12-map multi-route campaign and Arcade balance; starter cannons viable early, named bosses reachable, late Hard variance documented; every skill route viable with considered builds. All five blocked optimized Hard missions cleared after respec.
+- [x] Idle test: zero friendly cannon/heavy/mortar launches; only eligible automatic ground arrows; no ship kills from towers. Do not claim all idle attacks prohibited after deliberate design change.
+- [x] Full automated test/build, static/versioned cache, identical fresh entry shell, independent QA and no copied content.
+- [ ] CI and Pages deployment plus representative live desktop smoke.
+- [ ] Actual iPhone Safari (#1), iPad Safari (#2) and installed PWA lifecycle (#4) separately verified.
+
+Work tracked in [#40 — Range-limited manual cannon fire](https://github.com/kgrozis/retro-siege/issues/40), [#41 — Distinct repeat tap for one mortar](https://github.com/kgrozis/retro-siege/issues/41), [#42 — Automatic infantry-only archer towers](https://github.com/kgrozis/retro-siege/issues/42), [#43 — Fire-control UX and balance](https://github.com/kgrozis/retro-siege/issues/43), [#44 — Heavy cannon / Gunnery range](https://github.com/kgrozis/retro-siege/issues/44), [#45 — Coastal Watch range, reload and crews](https://github.com/kgrozis/retro-siege/issues/45), [#46 — Skill expansion, migration and economy QA](https://github.com/kgrozis/retro-siege/issues/46).
+
+**Release disposition:** Pending implementation and local integration. No live v0.5.2 claim.
+
+---
+
+# Historical Release Checklist — v0.5.0 Conquest Campaign
+
+**Release status:** v0.5.0 shipped via [PR #39](https://github.com/kgrozis/retro-siege/pull/39), [CI](https://github.com/kgrozis/retro-siege/actions/runs/53015479890) and [Pages](https://github.com/kgrozis/retro-siege/actions/runs/53015479951); independent QA and representative live desktop smoke passed. Physical iOS remains unverified.
 
 ## Campaign content and rules
 
@@ -25,7 +57,7 @@
 - [x] Original presentation paths retained (no copied material or protected music); sound optional and original 16-bit role cues preserved by source/Canvas facade regression. Actual visual/audio device review pending.
 - [x] Versioned module imports/shell/cache, fresh play recovery and safe update confirmation/regression.
 - [x] Integrated npm test/build, independent model/skill route simulations and diff check pass.
-- [ ] CI and Pages deployment pass; live v0.5 version smoke verifies Classic Arcade and campaign progression.
+- [x] CI and Pages deployment passed; representative live v0.5 desktop smoke confirmed.
 - [ ] Physical iPhone Safari: [#1](https://github.com/kgrozis/retro-siege/issues/1).
 - [ ] Physical iPad Safari: [#2](https://github.com/kgrozis/retro-siege/issues/2).
 - [ ] Installed PWA/offline/update in physical iOS: [#4](https://github.com/kgrozis/retro-siege/issues/4).
@@ -37,11 +69,11 @@ Work tracked in [#36](https://github.com/kgrozis/retro-siege/issues/36), [#37](h
 | Local integrated test/build | PASS | 58/58 Node tests, static verification, all three scaled smoke flows, build, identical shells, diff check |
 | Independent campaign/model balance | PASS | 72 primary progression attempts, 6 respec retries, 108 idle controls, 12-map geometry and 36 beach checks; additional Hard strategy variance documented in [development status](DEVELOPMENT_STATUS.md). |
 | Local scaled touch / update | PASS | Three simulated DOM/Canvas flows, 8 SW and 6 update-client tests; not human or real-device testing. |
-| CI and Pages | Pending | — |
-| Real browser viewport and live smoke | Pending | Local browser executable absent; no actual visual claim. |
+| CI and Pages | PASS | [CI](https://github.com/kgrozis/retro-siege/actions/runs/53015479890), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/53015479951) |
+| Live desktop browser smoke | PASS (coordinating agent) | Representative v0.5 hosted smoke; actual narrow mobile viewport/device checks pending. |
 | Actual iPhone/iPad and installed PWA | Unverified | — |
 
-**Release disposition:** Local independent QA PASS; no unresolved P0 local implementation blocker. Recommend candidate PR/hosted release after CI and verified live Pages smoke. Do not infer browser/device acceptance from simulation.
+**Release disposition:** v0.5.0 hosted prototype shipped after independent candidate QA, CI, verified Pages and desktop smoke. Physical iOS acceptance remains open.
 
 ---
 

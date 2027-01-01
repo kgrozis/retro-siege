@@ -17,9 +17,28 @@ Priority: **P0** = first-release blocker; **P1** = important next improvement; *
 | P1 | Validate PWA behavior | Platform & QA | Home screen icon launches; versioned cache updates correctly; offline behavior and limitations documented; iOS physical evidence |
 | P2 | Original audio feedback | Audio & Cinematics | Original effects for build, shot and hit; mute and user-gesture audio; no critical sound-only cues |
 
-## v0.5 — Conquest Campaign: current full sprint
+## v0.5.2 — Combined Fire Control + Arsenal Mastery: current sprint
 
-Campaign foundation issues supplement, not replace, the existing skill-tree issues #24–26 and #28. P0 gates remain open until independent verification and publication.
+| Priority | Issue | Owner | Acceptance |
+|---|---|---|---|
+| P0 | [#40 — Range-limited manual cannon fire](https://github.com/kgrozis/retro-siege/issues/40) | Gameplay + Construction | Meaningful cannon range (land/sea), explicit selection and no auto-switch or aim, range preview and boundary tests. |
+| P0 | [#41 — Distinct repeat tap for one mortar](https://github.com/kgrozis/retro-siege/issues/41) | Gameplay + Platform | State-based repeat tap orders one ready in-range ship strike; distinct from drag/cancel/switch/blank, no automatic or queued salvo. |
+| P0 | [#42 — Automatic infantry-only archer towers](https://github.com/kgrozis/retro-siege/issues/42) | Gameplay + Enemy AI | Independent auto land-only archer fire, range, cooldown, target loss, threat priority, never ship. |
+| P0 | [#43 — Fire-control UX and balance](https://github.com/kgrozis/retro-siege/issues/43) | Independent QA + Platform | Full seeded campaign/Arcade balance, no automatic artillery, clear mobile HUD and release regression. |
+| P0 | [#44 — Heavy cannon / Gunnery range](https://github.com/kgrozis/retro-siege/issues/44) | Construction + Gameplay + Campaign | Heavy cannon distinct tradeoffs and shared total cannon cap, standard range skill, arcade unrestricted; exact undo/repair/destroy. |
+| P0 | [#45 — Coastal Watch range, reload and crews](https://github.com/kgrozis/retro-siege/issues/45) | Gameplay + Campaign + Graphics | Tower range/reload/crew perks with independent cooldown/target spread, one cap slot, valid ground role and original art. |
+| P0 | [#46 — Skill expansion, migration and economy QA](https://github.com/kgrozis/retro-siege/issues/46) | Campaign + Platform + Independent QA | Old-save migration and new point economy retain earned stars/owned nodes, preserve prerequisites/respec, no forced respec, multiple viable routes and no farming. |
+
+## v0.8 Pirate Waters — planned
+
+| Priority | Issue | Owner | Acceptance |
+|---|---|---|---|
+| P0 | [#47 — Independent pirate faction/hostility](https://github.com/kgrozis/retro-siege/issues/47) | Gameplay + Enemy AI | Independent pirate faction attacks both sides; deterministic hostility, projectile/damage ownership and no forced friendly targeting. |
+| P0 | [#48 — Pirate raids and campaign balance](https://github.com/kgrozis/retro-siege/issues/48) | Campaign + Graphics + Independent QA | Distinct original pirate markers, raid missions/events, no unearned rewards or boss theft, balance/readability acceptance. |
+
+## v0.5.0 — Conquest Campaign: shipped full sprint
+
+Campaign foundation issues supplement, not replace, the existing skill-tree issues #24–26 and #28. Historical independent verification and publication passed via PR #39; physical iOS gates remain open.
 
 | Priority | Issue | Owner | Acceptance |
 |---|---|---|---|
@@ -91,10 +110,12 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | v0.5 | Conquest Campaign | Campaign + Gameplay | 12 original battlefields across four original kingdoms; objectives, stars, bosses, skill tree and weapon capacity unlocks; reliable save/reload and campaign completion |
 | v0.6 | Living Fortress | Construction + Gameplay | Barracks, resources, Engineering/Logistics, upgrades, moats, drawbridges and friendly sorties; crossing-aware enemy AI and intuitive touch progression |
 | v0.7 | Naval Warfare | Gameplay + Enemy AI | Friendly fleet and orders, original naval missions and balanced land/sea interactions; major original terrain, sprite and animation upgrade with performance QA |
-| v0.8 | Legendary Commanders | Campaign + Gameplay | Eight original commanders, distinct skill trees and rival generals; survival/sandbox/daily challenges and records |
+| v0.8 | Pirate Waters | Gameplay + Enemy AI + Campaign | Independent pirate third faction, raid missions/events and faction-safe rewards/balance |
 | v0.9 | Arcade Deluxe | Graphics + Audio + Platform + QA | Final graphic polish, weather/day-night, cinematics/audio, tutorial, touch/accessibility and offline testing |
-| v1.0 | Definitive Release | Chief of Staff + QA | Target 20+ maps, four kingdoms, eight commanders and five modes; complete campaign, reliable saves and stability |
-| v1.1+ | Multiplayer | Platform + Gameplay | Separate backend architecture, security/privacy/fairness/cost review before implementation or release |
+| v1.0 | Definitive Release | Chief of Staff + QA | Target 20+ maps, four kingdoms, stable complete core Arcade/Campaign, reliable saves |
+| v1.1 | Legendary Commanders | Campaign + Gameplay | Eight original commanders, abilities, skill trees and rival generals |
+| v1.2 | Challenge Modes | Campaign + Gameplay | Survival/sandbox/daily challenges and fair records |
+| v1.3+ | Multiplayer feasibility | Platform + Gameplay | Separate backend architecture, security/privacy/fairness/cost review before implementation or release |
 
 ## v0.5 and later — progression and moat defense tickets (open)
 
@@ -108,7 +129,7 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | v0.6 P0 | [#30 — Buildable moats](https://github.com/kgrozis/retro-siege/issues/30) | Construction + Gameplay | Engineering unlock; original terrain tiles, cost/undo, legal deployment and routes. |
 | v0.6 P0 | [#31 — Drawbridges and friendly sorties](https://github.com/kgrozis/retro-siege/issues/31) | Gameplay + Platform | Moats + barracks; raised/lowered state, legal crossing, explicit troop commands. |
 | v0.6 P0 | [#32 — Enemy moat specialists and AI](https://github.com/kgrozis/retro-siege/issues/32) | Enemy AI + QA | Moats/drawbridges; counterplay and bounded pathfinding, interruption and balance tests. |
-| v0.8 P1 | [#29 — Commander specialization trees](https://github.com/kgrozis/retro-siege/issues/29) | Campaign + Gameplay | v0.5 shared tree, v0.6 tech and v0.7 navy; separate XP and explicit loadouts. |
+| v1.1 P1 | [#29 — Commander specialization trees](https://github.com/kgrozis/retro-siege/issues/29) | Campaign + Gameplay | v0.5 shared tree, v0.6 tech and v0.7 navy; separate XP and explicit loadouts. |
 
 ## v0.7 — major graphics upgrade tickets (planned)
 
@@ -152,3 +173,12 @@ Essential implementation and hosted deployment completed in [PR #11](https://git
 | [#36 — Four kingdoms / twelve battlefields](https://github.com/kgrozis/retro-siege/issues/36) | v0.5 P0 |
 | [#37 — Finite missions, bosses and stars](https://github.com/kgrozis/retro-siege/issues/37) | v0.5 P0 |
 | [#38 — Campaign map and local save/resume](https://github.com/kgrozis/retro-siege/issues/38) | v0.5 P0 |
+| [#40 — Range-limited manual cannon fire](https://github.com/kgrozis/retro-siege/issues/40) | v0.5.2 P0 |
+| [#41 — Distinct repeat tap for one mortar](https://github.com/kgrozis/retro-siege/issues/41) | v0.5.2 P0 |
+| [#42 — Automatic infantry-only archer towers](https://github.com/kgrozis/retro-siege/issues/42) | v0.5.2 P0 |
+| [#43 — Fire-control UX and balance](https://github.com/kgrozis/retro-siege/issues/43) | v0.5.2 P0 |
+| [#44 — Heavy cannon / Gunnery range](https://github.com/kgrozis/retro-siege/issues/44) | v0.5.2 P0 |
+| [#45 — Coastal Watch range, reload and crews](https://github.com/kgrozis/retro-siege/issues/45) | v0.5.2 P0 |
+| [#46 — Skill expansion, migration and economy QA](https://github.com/kgrozis/retro-siege/issues/46) | v0.5.2 P0 |
+| [#47 — Independent pirate faction/hostility](https://github.com/kgrozis/retro-siege/issues/47) | v0.8 P0 |
+| [#48 — Pirate raids and campaign balance](https://github.com/kgrozis/retro-siege/issues/48) | v0.8 P0 |

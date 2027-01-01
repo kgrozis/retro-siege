@@ -2,9 +2,19 @@
 
 This file records released changes. Unreleased work remains under development until the release checklist has been satisfied.
 
-## Unreleased — v0.5.0 Conquest Campaign
+## Unreleased — v0.5.2 Fire Control + Arsenal Mastery
 
-**Local release candidate PASS:** 58/58 Node tests, static/scaled input, independent seeded campaign and geometry QA, production build and identical play/index shells passed. CI and live Pages verification pending. Actual browser/device acceptance remains unverified.
+**Combined v0.5.1/v0.5.2 refinement: local QA and build passed; CI/Pages pending, not released:**
+
+- Range-limited standard cannons and unlockable heavy long-range variants, shared capacity and tactical preview; all cannons remain manually targeted.
+- First tap selects cannon target; repeat tap on same live ship orders exactly one eligible ready mortar, no automatic artillery or queued attacks.
+- Ground-only autonomous archer towers with range, reload and up to three independently cooling archer crews.
+- Expanded campaign skill tree, v0.5.0 profile migration preserving valid existing unlocks/stars, unchanged point economy (36 maximum, 19 nodes costing 47 total, confirmed respec), and Classic Arcade unrestricted.
+- Touch-first target/range/ready/cooldown/skill feedback, original heavy cannon and tower crew art, deterministic balance and input/cache regression.
+
+## v0.5.0 Conquest Campaign (hosted prototype)
+
+**Released:** [PR #39](https://github.com/kgrozis/retro-siege/pull/39), [CI](https://github.com/kgrozis/retro-siege/actions/runs/53015479890), [Pages](https://github.com/kgrozis/retro-siege/actions/runs/53015479951), [live game](https://kgrozis.github.io/retro-siege/play.html). 58/58 Node tests, static/scaled input, independent seeded campaign/geometry QA, production build and representative live desktop smoke passed. Actual iOS device acceptance remains unverified.
 
 - Four fictional kingdoms and twelve original battlefields (three returning, nine new); finite missions with objectives, four named flagship encounters, up to three stars and unlocks.
 - Separate Classic Arcade mode retains the v0.4 unrestricted construction and manually selected weapon targets.

@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-  <meta name="retro-siege-release" content="0.5.0">
+  <meta name="retro-siege-release" content="0.5.2">
   <meta name="theme-color" content="#101d24">
   <meta name="description" content="Build your fortress, repel the invasion, and hold the coast in Retro Siege. A touch-first arcade defense game.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Retro Siege</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.5.0">
-  <link rel="icon" href="./assets/icon.svg?v=0.5.0" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.5.0">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.5.2">
+  <link rel="icon" href="./assets/icon.svg?v=0.5.2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=0.5.2">
+  <link rel="stylesheet" href="./styles.css?v=0.5.2">
 </head>
 <body>
   <main class="game-shell" aria-label="Retro Siege">
     <header class="command-bar">
-      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.5</span></div>
+      <div class="brand"><span class="brand-title">RETRO <strong>SIEGE</strong></span><span class="version">v0.5.2</span></div>
       <div class="phase-panel" role="status">
         <strong id="phase">BUILD</strong><span class="timer" id="timer">0:36</span>
       </div>
@@ -38,7 +38,7 @@
     <section class="battle-area" aria-label="Battlefield">
       <div class="battlefield-frame">
         <div id="canvasViewport" class="canvas-viewport">
-          <canvas id="battlefield" width="960" height="540" aria-label="Coastal battlefield. Build defenses during preparation. During battle tap an enemy to aim all compatible weapons at that enemy." tabindex="0">
+          <canvas id="battlefield" width="960" height="540" aria-label="Coastal battlefield. Build defenses during preparation. During battle tap an enemy to aim cannons. Tap the selected ship again to fire one ready mortar. Archer towers defend against infantry automatically." tabindex="0">
             Your browser does not support the game canvas.
           </canvas>
         </div>
@@ -88,10 +88,12 @@
     <footer class="control-deck">
       <div class="instruction">
         <p id="objectiveStatus" class="objective-status" role="status" aria-live="polite" hidden></p>
+        <p id="target" class="target-status" role="status" aria-live="polite" hidden>Tap enemy to aim cannons</p>
+        <p id="mortarStatus" class="mortar-status" role="status" aria-live="polite" hidden></p>
         <p id="hint" role="status" aria-live="polite">Build your coastal defenses before the attack begins.</p>
-        <p id="target" class="target-status" role="status" aria-live="polite" hidden>Tap enemy to aim</p>
-        <p class="target-guide">Tap an enemy to lock aim. Weapons fire at that target until it's lost; tap again to retarget. Towers target infantry only. Spike traps trigger on contact.</p>
+        <p id="weaponDetails" class="weapon-details" role="status" hidden></p>
         <p id="threat" class="threat-status" role="status" aria-live="polite" hidden></p>
+        <p class="target-guide">Tap an enemy to lock cannons. Tap the same ship again to fire one ready mortar; tap another enemy to retarget. Towers shoot nearby infantry automatically.</p>
       </div>
       <div class="touch-controls" aria-label="Game controls">
         <div class="tools" role="group" aria-label="Construction tools">
@@ -101,7 +103,10 @@
           <button type="button" id="cannon" class="tool" aria-pressed="false" aria-label="Cannon, 55 gold">
             <span class="tool-icon cannon-icon" aria-hidden="true"></span><span class="tool-info"><span>Cannon</span><small class="tool-cost">55g</small><small data-limit class="tool-limit" hidden></small></span>
           </button>
-          <button type="button" id="tower" class="tool" aria-pressed="false" aria-label="Archer tower, infantry only, 40 gold">
+          <button type="button" id="heavyCannon" class="tool" aria-pressed="false" aria-label="Heavy cannon, shares cannon capacity, 85 gold">
+            <span class="tool-icon heavy-cannon-icon" aria-hidden="true"></span><span class="tool-info"><span>Heavy Cannon</span><small class="tool-cost">85g</small><small data-limit class="tool-limit" hidden></small></span>
+          </button>
+          <button type="button" id="tower" class="tool" aria-pressed="false" aria-label="Archer tower, automatic infantry defense, 40 gold">
             <span class="tool-icon tower-icon" aria-hidden="true"></span><span class="tool-info"><span>Tower</span><small class="tool-cost">40g</small><small data-limit class="tool-limit" hidden></small></span>
           </button>
           <button type="button" id="repair" class="tool" aria-pressed="false" aria-label="Repair, 10 gold or 20 for fort">
@@ -116,7 +121,7 @@
           <button type="button" id="upgrade" class="tool" aria-pressed="false" aria-label="Fortify selected regular wall, 15 gold">
             <span class="tool-icon upgrade-icon" aria-hidden="true">⬆</span><span class="tool-info"><span>Fortify</span><small class="tool-cost">15g</small><small data-limit class="tool-limit" hidden></small></span>
           </button>
-          <button type="button" id="mortar" class="tool" aria-pressed="false" aria-label="Mortar, manually aimed area damage, 75 gold">
+          <button type="button" id="mortar" class="tool" aria-pressed="false" aria-label="Mortar, tap locked ship again for one splash shot, 75 gold">
             <span class="tool-icon mortar-icon" aria-hidden="true"></span><span class="tool-info"><span>Mortar</span><small class="tool-cost">75g</small><small data-limit class="tool-limit" hidden></small></span>
           </button>
           <button type="button" id="trap" class="tool" aria-pressed="false" aria-label="Single-use infantry spike trap, 20 gold">
@@ -177,7 +182,7 @@
     </footer>
   </main>
   <noscript><p class="no-js">Enable JavaScript to play Retro Siege.</p></noscript>
-  <script type="module" src="./src/platform.js?v=0.5.0"></script>
-  <script type="module" src="./src/game.js?v=0.5.0"></script>
+  <script type="module" src="./src/platform.js?v=0.5.2"></script>
+  <script type="module" src="./src/game.js?v=0.5.2"></script>
 </body>
 </html>

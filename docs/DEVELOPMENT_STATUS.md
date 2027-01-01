@@ -1,32 +1,58 @@
 # Chief of Staff — Development Status
 
-**Milestone:** v0.5.0 Conquest Campaign.
+**Milestone:** v0.5.2 Fire Control + Arsenal Mastery (combined v0.5.1/v0.5.2).
 
-**Status:** v0.5 local release candidate PASS — independent integrated tests, balance, map/progression and build checks passed; CI and live Pages/browser remain pending. v0.4 is the last verified hosted prototype. Physical iOS acceptance remains open.
+**Status:** v0.5.2 local release candidate passed; CI and Pages pending; v0.5.0 is the verified hosted prototype. Physical iOS acceptance remains open.
 
 **Repository:** [kgrozis/retro-siege](https://github.com/kgrozis/retro-siege) (public; verified repository access).
 
-**Last verified deployment:** [LIVE — Retro Siege v0.4](https://kgrozis.github.io/retro-siege/play.html) · [Deployment passed](https://github.com/kgrozis/retro-siege/actions/runs/52771201941).
+**Last verified deployment:** [LIVE — Retro Siege v0.5.0](https://kgrozis.github.io/retro-siege/play.html) · [PR #39](https://github.com/kgrozis/retro-siege/pull/39) · [CI passed](https://github.com/kgrozis/retro-siege/actions/runs/53015479890) · [Pages passed](https://github.com/kgrozis/retro-siege/actions/runs/53015479951). Parent verified live desktop smoke.
 
 The product owner positively playtested earlier versions; device and OS were unspecified. The owner reported seeing v0.2 after the original v0.3 deployment; stale-version recovery is therefore a current release requirement. The v0.4 release preserves v0.3.2 after PR #21 (refinements) and PR #22 (module split); see historical refinement evidence below. Physical iPhone/iPad Safari and installed-PWA update testing remain separate and unverified.
 
-## Current sprint dashboard — v0.5
+## Current sprint dashboard — v0.5.2
+
+| Role | Assignment | Status / evidence |
+|---|---|---|
+| Chief of staff / Independent QA | Reconcile verified v0.5.0 deployment, updated roadmap and issues #40–48; review contracts and independently test integrated candidate | Remote main confirms merged PR #39 and CI/Pages successful; independent QA passed locally; evidence below |
+| Gameplay + Enemy AI + Construction | Range-limited manual standard/heavy guns, state-based repeat-tap mortar, automatic land-only archer towers and independent crew perks | 44/44 model tests passed; seeded progression and weapon contract checks passed |
+| Platform + DevOps | Touch selection/repeat-tap no drag/cancel duplication, artillery/mortar/tower and skill/cap status, cache/version and smoke | Simulated touch, campaign, version/cache and update-client regressions passed; actual Safari remains open |
+| Coordinating agent / Campaign + Graphics | New skill nodes/point economy, old-profile migration, original variant and crew art, integration and CI/Pages | Six new skills and original variant/crew art integrated; 6/6 progression tests, build and shell parity passed; no publication claim |
+
+### Actual agent sessions — v0.5.2
+
+- Chief of staff coordinating, documenting and independently reviewing.
+- Gameplay specialist implements weapon model, skill-driven effects and deterministic tests.
+- Platform specialist integrates controls, skill tree UX, presentation/state and automated smoke.
+- Coordinating agent owns progression/render integration and versioned release workflow.
+
+Role files are durable instructions, not independently running processes. v0.5.1 Fire Control and v0.5.2 Arsenal Mastery are consolidated into one candidate. Planned v0.6 moat/friendly-troop systems, v0.7 friendly fleets/major graphics, v0.8 Pirate Waters, v0.9 polish, v1.0 stable core, v1.1 commanders, v1.2 challenge modes and v1.3+ multiplayer feasibility are separate releases.
+
+### v0.5.2 independent QA disposition — local PASS
+
+- Independent QA verified 7,200 valid v0.5.0 profile combinations across star banks 0–36; valid stars/skill IDs/points/mission unlocks preserved through idempotent serialization. Nineteen nodes cost 47 points in total; existing skill prices and 36-point maximum unchanged, with confirmed respec between missions.
+- Initial independent 36 full-progression trials (four primary skill routes, three difficulties, three seeds): Easy 12/12, Normal 7/12, Hard 0/12 with 11/12 beating the first boss. Revised plausible strategy (reserve points, avoid overbuying expensive heavy weapons, retarget reachable enemies; explicit taps every 0.75–1.15 s): Easy 12/12, Normal 12/12, Hard 7/12; each skill route can finish Hard. Earlier lower-performing runs make the construction/skill tradeoffs explicit; no success guarantee for arbitrary builds.
+- Independent simulation shot hooks checked manual shell target, repeat-tap-only mortar launches and infantry-only archery. All five Hard failures in the optimized independent trials cleared the blocked mission on replay after a permitted Gunnery respec. In 108 idle-combat trials with developed towers across 12 maps, three difficulties and three seeds, 4,668 eligible ground arrows, zero cannon/mortar shots and zero ship kills; 18 timed objective wins were legitimate. All 27 scripted Arcade attempts (3 maps × 3 modes × 3 seeds) cleared wave six, with fortress intact; automated target/placement strategy is not human difficulty evidence. Gameplay specialist separately ran 60 seeded full campaigns: Easy 20/20, Normal 20/20, Hard 4/20; remaining Hard runs reached the finale. No range or difficulty retuning required.
+- Final integrated `npm test`: 64/64 Node tests (44 model, 6 campaign, 8 service worker, 6 update client); static contracts, 17 wall orientations, four simulated touch/HUD/campaign smoke flows passed. `npm run build`, identical dist/index.html and dist/play.html, and `git diff --check` passed.
+- Real browser visual/device tests unavailable locally (browser executable missing); simulated touch is not physical iOS evidence. CI and live Pages smoke remain open. Feature issues #40–42, #44–45 may close on merge; QA/release issues #43 and #46 remain open until deployment and smoke verification.
+
+## Historical v0.5.0 sprint dashboard
 
 | Role | Assignment | Status / evidence |
 |---|---|---|
 | Chief of staff / Independent QA | Coordinate #24–26, #28, #36–38; preserve prior roadmap and acceptance, independently test complete integrated candidate | Created [#36](https://github.com/kgrozis/retro-siege/issues/36), [#37](https://github.com/kgrozis/retro-siege/issues/37), [#38](https://github.com/kgrozis/retro-siege/issues/38); independently reviewed model/content, balance and final integrated QA; local PASS |
 | Gameplay + Campaign + Construction | Four kingdoms/12 maps, finite missions, original boss encounters, stars, skill points/purchases/respec, unlock and build caps; Classic Arcade regression | Integrated; 40 model and 4 progression tests pass alongside independent multi-route and geometry replay. Hard variation documented. |
 | Platform + DevOps | Touch mode/map selection, objective/results and skill tree, persistence/error handling, builder capacity feedback, deployment/version cache | Integrated; three scaled DOM/Canvas smoke flows, 8 SW tests and 6 update-client tests pass. Real browser and physical devices pending. |
-| Coordinating agent | Integration, original presentation, release workflow and production verification | Final candidate integrated; CI/Pages and production smoke pending. No hosted release claim. |
+| Coordinating agent | Integration, original presentation, release workflow and production verification | Final candidate integrated and published via [PR #39](https://github.com/kgrozis/retro-siege/pull/39); CI, Pages and representative live desktop smoke passed. |
 
 ### Actual agent sessions — v0.5
 
 - Chief of staff activated to oversee scope, issue tracking, documentation and independently QA.
 - Gameplay specialist activated to own campaign model, content, skill progression and gameplay tests.
 - Platform specialist activated to own touch campaign/progression interface and platform tests.
-- Coordinating agent owns integration/visuals, CI and Pages workflow. Deployment remains pending.
+- Coordinating agent owned integration/visuals, CI and Pages workflow; deployment and live desktop smoke verified.
 
-Role files are persistent instructions, not separately running agents. Scope, reproducible local tests, live Pages and physical-device acceptance are distinct. Full v0.6 moats/drawbridges/friendly forces, v0.7 major graphics and v0.8 commander-specific skills remain planned; preserve their prior tickets and design.
+Role files are persistent instructions, not separately running agents. Scope, reproducible local tests, live Pages and physical-device acceptance are distinct. Full v0.6 moats/drawbridges/friendly forces, v0.7 major graphics, v0.8 pirate faction and v1.1 commander-specific skills remain planned; preserve their prior tickets and design.
 
 ## Independent v0.5 candidate QA — local evidence
 
@@ -48,7 +74,7 @@ Role files are persistent instructions, not separately running agents. Scope, re
 - Original map geometry and named flagship encounters reuse the established original flagship telegraph/combat family; distinct names, locations, waves and enemy mix, not a claim of four entirely different boss physics. Art remains the original 16-bit-inspired procedural style, with major graphics overhaul reserved for v0.7.
 - Service-worker shell and module versions 0.5.0, precaching both campaign modules, malformed/stale/mixed recovery rejection, waiting activation and safe campaign victory update boundary pass simulated tests. Local browser could not be launched: Chromium wrapper and Playwright package exist, but underlying binary is absent. CSS/source and scaled touch checks do not establish actual viewport legibility or installed iOS PWA behavior.
 
-**Independent local disposition: PASS.** No unresolved P0 implementation blocker found. Recommend candidate PR/hosted release after CI, production deployment and representative real browser smoke are independently evidenced. Device testing remains open.
+**v0.5.0 release disposition: PASS.** PR #39 merged, [CI](https://github.com/kgrozis/retro-siege/actions/runs/53015479890) and [Pages](https://github.com/kgrozis/retro-siege/actions/runs/53015479951) completed successfully and coordinating agent confirmed representative live desktop smoke. Physical iOS device testing remains open.
 
 ## Planning session — 2026-12-31: skill trees and moat defenses
 
@@ -56,7 +82,7 @@ Role files are persistent instructions, not separately running agents. Scope, re
 - Coordinating agent scoped work and created nine planning tickets; no implementation or specialist agent sessions in this planning pass. v0.4 remains the last verified playable release.
 - v0.5 Conquest Campaign: [#25 — progression core](https://github.com/kgrozis/retro-siege/issues/25), [#24 — arsenal caps/unlocks](https://github.com/kgrozis/retro-siege/issues/24), [#26 — touch tree](https://github.com/kgrozis/retro-siege/issues/26), [#28 — balance and QA](https://github.com/kgrozis/retro-siege/issues/28). Proposed skill-point rewards per improved star, campaign persistence and controlled respec; Classic Arcade retains current unrestricted construction and manual targeting.
 - v0.6 Living Fortress: [#27 — Engineering/Logistics expansion](https://github.com/kgrozis/retro-siege/issues/27), [#30 — moats](https://github.com/kgrozis/retro-siege/issues/30), [#31 — drawbridges + friendly sorties](https://github.com/kgrozis/retro-siege/issues/31), [#32 — moat-aware specialist AI](https://github.com/kgrozis/retro-siege/issues/32). Dependencies: friendly soldiers, terrain/route state, campaign tree and resource system.
-- v0.8 Legendary Commanders: [#29 — commander-specific specializations](https://github.com/kgrozis/retro-siege/issues/29) builds on stable progression framework. Numeric targets and combat mechanics await implementation/balance.
+- v1.1 Legendary Commanders (rescheduled): [#29 — commander-specific specializations](https://github.com/kgrozis/retro-siege/issues/29) builds on stable progression framework. Numeric targets and combat mechanics await implementation/balance.
 - Next: agree on v0.5 campaign content and progression economy; implement mission/save foundation before skill unlocks. No v0.4 gameplay modification or new release claimed.
 
 ## Planning session — 2026-12-31: v0.7 graphics upgrade
